@@ -1,7 +1,17 @@
 // Motore: geometrie a mattoncino, materiali animati, attori, effetti di luce
 import * as T from 'three';
 export const B = 1.2;                       // altezza di un mattone (1 = un bottoncino di lato)
-export const U = { t: { value: 0 }, n: { value: 0 }, g: { value: 0 } };
+// t tempo, n notte, g grigio, ora 0-24, ba strade bagnate, nu ombre di nuvola
+export const U = { t: { value: 0 }, n: { value: 0 }, g: { value: 0 }, ora: { value: 12 }, ba: { value: 0 }, nu: { value: 0 } };
+// aria condivisa da tutti i materiali: la raffica che attraversa l'isola e le ombre leggere delle nuvole
+export const ARIA = `uniform float uNu;
+float raffica(vec2 p){float a=sin(dot(p,vec2(.043,.026))-uT*.55+sin(p.y*.05)*.5)*.5+.5;a*=a;return a*a*(.55+.45*sin(uT*.17+p.x*.006));}
+float nube(vec2 p){return smoothstep(.45,1.35,sin(p.x*.031-uT*.055+1.7*sin(p.y*.021+uT*.011))+sin(p.y*.037+uT*.03+1.3*sin(p.x*.027+2.)));}
+`;
+export const raffica = (x, z, t) => { let a = Math.sin(x * .043 + z * .026 - t * .55 + Math.sin(z * .05) * .5) * .5 + .5; a *= a; return a * a * (.55 + .45 * Math.sin(t * .17 + x * .006)); };
+export const aria = s => { s.uniforms.uT = U.t; s.uniforms.uNu = U.nu; };
+// i lampioni si accendono a onda da un capo all'altro del paese
+export const onda = (x, z) => .5 + .5 * Math.sin(x * .031 + z * .023);
 const cc = {};
 export const lin = c => cc[c] || (cc[c] = new T.Color(c));   // THREE converte in lineare da solo
 export const caso = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -87,21 +97,36 @@ export class Forma {
 
 export function unisci(L, durata = 0) {
   let v = 0, t = 0; for (const o of L) { v += o.d.p.length / 3; t += o.d.i.length; } const p = new Float32Array(v * 3), n = new Float32Array(v * 3), c = new Float32Array(v * 3), m = new Float32Array(v * 4), a = new Float32Array(v * 4), ix = new Uint32Array(t); let b = 0, q = 0;
-  for (const { d, x, y, z } of L) { const N = d.p.length / 3, P = d.p, A = d.a, M = d.m; for (let i = 0, j = b * 3; i < N * 3; i += 3, j += 3) { p[j] = P[i] + x; p[j + 1] = P[i + 1] + y; p[j + 2] = P[i + 2] + z; } n.set(d.n, b * 3); c.set(d.c, b * 3); m.set(M, b * 4); if (durata && d.k > 1) for (let i = b * 4 + 2; i < (b + N) * 4; i += 4) m[i] *= durata / d.k; a.set(A, b * 4); for (let i = 0; i < N; i++) { const k = M[i * 4 + 3], j = (b + i) * 4; if (k > .5 && !(k > 5.5 && k < 7.01)) { a[j] += x; a[j + 1] += y; a[j + 2] += z; } } for (let i = 0; i < d.i.length; i++) ix[q++] = d.i[i] + b; b += N; }
+  for (const { d, x, y, z } of L) { const N = d.p.length / 3, P = d.p, A = d.a, M = d.m; for (let i = 0, j = b * 3; i < N * 3; i += 3, j += 3) { p[j] = P[i] + x; p[j + 1] = P[i + 1] + y; p[j + 2] = P[i + 2] + z; } n.set(d.n, b * 3); c.set(d.c, b * 3); m.set(M, b * 4); if (durata && d.k > 1) for (let i = b * 4 + 2; i < (b + N) * 4; i += 4) m[i] *= durata / d.k; a.set(A, b * 4); for (let i = 0; i < N; i++) { const k = M[i * 4 + 3], j = (b + i) * 4; if (k > .5 && !(k > 5.5 && k < 7.01)) { a[j] += x; a[j + 1] += y; a[j + 2] += z; } else if (k < .5 && M[i * 4] > 0) a[j + 3] = M[i * 4] > 1 ? .01 + .98 * onda(x, z) : .01 + .98 * caso(M[i * 4 + 2] * 3.7 + x * .37, z * .73 + y); } for (let i = 0; i < d.i.length; i++) ix[q++] = d.i[i] + b; b += N; }
   const g = new T.BufferGeometry(), f = (k, u, w) => g.setAttribute(k, new T.BufferAttribute(u, w)); f('position', p, 3); f('normal', n, 3); f('color', c, 3); f('aM', m, 4); f('aP', a, 4); g.setIndex(new T.BufferAttribute(ix, 1)); return g;
 }
 const SEMPRE = { value: 1e6 };
 // ---- materiale unico per tutto ciò che è costruito ----
-const TESTA = `attribute vec4 aM;attribute vec4 aP;uniform float uT;uniform float uB;varying vec2 vM;varying float vH;
+const TESTA = `attribute vec4 aM;attribute vec4 aP;uniform float uT;uniform float uB;varying vec4 vM;varying vec4 vH;
+${ARIA}
 vec3 gira(vec3 p,float k,float a){float c=cos(a),s=sin(a);if(k<1.5)return vec3(p.x,c*p.y-s*p.z,s*p.y+c*p.z);if(k<2.5)return vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z);return vec3(c*p.x-s*p.y,s*p.x+c*p.y,p.z);}
-vec3 anima(vec3 p){float k=aM.w;if(k>.5&&k<3.5)p=gira(p-aP.xyz,k,uT*aP.w)+aP.xyz;else if(k>3.5&&k<4.5){float h=max(0.,p.y-aP.y);p.x+=sin(uT*1.3+aP.x*.7+aP.z)*h*aP.w;p.z+=cos(uT*1.1+aP.z*.6)*h*aP.w*.6;}else if(k>4.5&&k<5.5)p.y+=sin(uT*2.+aP.x)*aP.w;else if(k>5.5&&k<7.){float a0=aP.y,a=a0+uT*aP.w;vec2 d=aP.x*(vec2(cos(a),sin(a))-vec2(cos(a0),sin(a0)));if(aP.z<.5)p.x+=d.x;else if(aP.z<1.5)p.z-=d.x;else if(aP.z<2.5)p.x-=d.x;else p.z+=d.x;p.y+=d.y;}else if(k>7.5&&k<8.5){float h=p.x-aP.x;p.z+=sin(h*2.2-uT*5.)*.16*min(1.,abs(h));}
+float q01(float a,float b,float x){return smoothstep(a,b,x);}
+float quotaT(float s){return 1.5+8.5*q01(26.5,40.,s)-6.9*q01(43.,51.5,s)-1.6*q01(60.,66.5,s)+(s>51.5&&s<60.5?2.2*pow(sin(3.14159*(s-51.5)/9.),2.):0.);}
+vec3 giroT(vec3 q,float r){return r<.5?q:r<1.5?vec3(-q.z,q.y,q.x):r<2.5?vec3(-q.x,q.y,-q.z):vec3(q.z,q.y,-q.x);}
+vec3 treno(vec3 p,vec3 n,float no){float r=floor((aM.w-10.)*10.+.5),L=26.023,M=14.4513,T=67.126;vec3 q=giroT(p-aP.xyz,r),m=giroT(n,r);float i=floor((q.x+5.65)/1.5),xi=-4.9+1.5*i,w=uT*aP.w,s=mod(19.923-xi+w+5.*sin(6.28318*w/T),T),y=quotaT(s),a=atan((quotaT(s+.1)-quotaT(s-.1))/.2);vec2 c,t;
+if(s<L){t=vec2(-1.,0.);if(s<2.5)c=vec2(6.1-s,4.6-.78*q01(0.,2.5,s));else if(s<16.323){float f=(s-2.5)/2.2;c=vec2(3.6-2.2*sin(f),3.82+.78*f/3.14159);y+=2.2*(1.-cos(f));a=f;}else c=vec2(19.923-s,4.6+.78*(1.-q01(0.,2.5,s-16.323)));}
+else if(s<L+M){float f=(s-L)/4.6;c=vec2(-6.1-4.6*sin(f),4.6*cos(f));t=vec2(-cos(f),-sin(f));}else if(s<L+M+12.2){c=vec2(s-L-M-6.1,-4.6);t=vec2(1.,0.);}else{float f=(s-L-M-12.2)/4.6;c=vec2(6.1+4.6*sin(f),-4.6*cos(f));t=vec2(cos(f),sin(f));}
+vec3 A=vec3(t.x*cos(a),sin(a),t.y*cos(a)),H=vec3(-t.x*sin(a),cos(a),-t.y*sin(a)),N=cross(H,A);float k=mod(4.-r,4.);if(no>.5)return giroT(-A*m.x+H*m.y+N*m.z,k);return giroT(vec3(c.x,y,c.y)-A*(q.x-xi)+H*(q.y-1.5)+N*(q.z-4.6),k)+aP.xyz;}
+vec3 anima(vec3 p){float k=aM.w;if(k>9.5&&k<10.5)p=treno(p,vec3(0.),0.);else if(k>.5&&k<3.5)p=gira(p-aP.xyz,k,uT*aP.w)+aP.xyz;else if(k>3.5&&k<4.5){float h=max(0.,p.y-aP.y);float q=1.+2.6*raffica(aP.xz);p.x+=(sin(uT*1.3+aP.x*.7+aP.z)*q+q-1.)*h*aP.w;p.z+=cos(uT*1.1+aP.z*.6)*h*aP.w*.6*q;}else if(k>4.5&&k<5.5)p.y+=sin(uT*2.+aP.x)*aP.w;else if(k>5.5&&k<7.){float a0=aP.y,a=a0+uT*aP.w;vec2 d=aP.x*(vec2(cos(a),sin(a))-vec2(cos(a0),sin(a0)));if(aP.z<.5)p.x+=d.x;else if(aP.z<1.5)p.z-=d.x;else if(aP.z<2.5)p.x-=d.x;else p.z+=d.x;p.y+=d.y;}else if(k>7.5&&k<8.5){float h=p.x-aP.x;p.z+=sin(h*2.2-uT*5.)*.16*min(1.,abs(h));}
 float f=clamp((uB-aM.z)/.42,0.,1.);p.y+=(1.-f*f)*13.;if(uB<aM.z)p=vec3(0.,-999.,0.);return p;}`;
+// quanta luce fa ogni finestra: si accende quando vuole lei, si spegne quando va a dormire; qualcuna resta accesa, in qualcuna c'è la tele
+const LUCE = `uniform float uN,uO,uC;
+vec2 luce(){float h=aP.w,g=aM.x;if(g<=0.||aM.w>.5||h<.005)return vec2(uN,.3);if(g>1.)return vec2(smoothstep(0.,.035,uN-.1-h*.42)*mix(.55,1.,uN),0.);
+float a=fract(h*7.31),b=fract(h*13.7),c=fract(h*29.3),t=uO>12.?uO-24.:uO,l=smoothstep(0.,.02,uN-.07-h*.8)*mix(.62,1.,uN)*(.72+.36*c);
+if(a>.27){float s=-1.9+b*3.4,w=4.9+b*1.5;l*=1.-(smoothstep(s,s+.05,t)-smoothstep(w,w+.05,t))*(g>.995?.68:.95);}
+if(c<.13&&g<.995){l*=.74+.13*sin(uT*1.9+h*90.)*sin(uT*.83+h*37.)+.07*sin(uT*3.7+h*51.);c=2.;}return vec2(l,c);}`;
 function innesta(m, uB, prof, uC = SEMPRE) {
   m.onBeforeCompile = s => {
-    s.uniforms.uT = U.t; s.uniforms.uN = U.n; s.uniforms.uB = uB; s.uniforms.uC = uC;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + TESTA).replace('#include <begin_vertex>', 'vec3 transformed=anima(position);vH=position.y;vM=aM.xy;if(aM.w>8.5&&aM.w<9.5)vM.x=((mod(uT,12.)<6.)==(aP.w<.5))?-1.8:0.;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nif(aM.w>.5&&aM.w<3.5)objectNormal=gira(objectNormal,aM.w,uT*aP.w);');
-    s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying float vH;uniform float uC;\nvoid main() {if(vH>uC)discard;');
-    if (!prof) s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vM;uniform float uN;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vM.y;').replace('#include <emissivemap_fragment>', `float gg=vM.x;if(gg>0.&&gg<=1.)totalEmissiveRadiance+=vec3(1.,.43,.1)*gg*uN*.95;else if(gg>1.)totalEmissiveRadiance+=mix(vColor*vColor,vec3(1.,.5,.12),step(.55,min(vColor.r,min(vColor.g,vColor.b*1.3))))*(gg-1.)*uN*1.25;else if(gg<0.)totalEmissiveRadiance-=vColor*gg;`);
+    aria(s); s.uniforms.uN = U.n; s.uniforms.uB = uB; s.uniforms.uC = uC; s.uniforms.uO = U.ora; s.uniforms.uBa = U.ba;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + TESTA + (prof ? '' : LUCE)).replace('#include <begin_vertex>', 'vec3 transformed=anima(position);vH=vec4(position,normal.y);vM=vec4(aM.xy,' + (prof ? '0.,0.);' : 'luce());if(aM.x==0.){vec2 pq=(modelMatrix*vec4(position,1.)).xz;vColor.rgb*=1.-uNu*nube(pq);}') + 'if(aM.w>8.5&&aM.w<9.5)vM.x=((mod(uT,12.)<6.)==(aP.w<.5))?-1.8:0.;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nif(aM.w>.5&&aM.w<3.5)objectNormal=gira(objectNormal,aM.w,uT*aP.w);if(aM.w>9.5&&aM.w<10.5)objectNormal=treno(position,objectNormal,1.);');
+    s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec4 vH;uniform float uC;\nvoid main() {if(vH.y>uC)discard;');
+    if (!prof) s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vM;uniform float uBa;float pz(vec2 p){return sin(p.x*.9+1.6*sin(p.y*.47))+sin(p.y*1.1+1.4*sin(p.x*.61+1.));}').replace('#include <roughnessmap_fragment>', `float roughnessFactor=vM.y;
+if(uBa>.01&&vH.w>.9&&vM.x==0.){float po=step(vH.y,4.6)*smoothstep(1.02,1.12,pz(vH.xz*1.15)*.68+uBa*.36)*smoothstep(.15,.5,uBa);roughnessFactor=mix(mix(roughnessFactor,.24,uBa*.7),.03,po);diffuseColor.rgb*=1.-.2*uBa-.5*po*(1.-po);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.38,.49),po*.55);}`).replace('#include <emissivemap_fragment>', `float gg=vM.x;if(gg>0.&&gg<=1.)totalEmissiveRadiance+=(vM.w>1.5?vec3(.56,.58,.72):mix(vec3(1.,.4,.085),vec3(1.,.55,.22),vM.w))*gg*vM.z*.95;else if(gg>1.)totalEmissiveRadiance+=mix(vColor*vColor,vec3(1.,.5,.12),step(.55,min(vColor.r,min(vColor.g,vColor.b*1.3))))*(gg-1.)*vM.z*1.25;else if(gg<0.)totalEmissiveRadiance-=vColor*gg;`);
   }; m.customProgramCacheKey = () => prof ? 'prof' : 'stat'; return m;
 }
 let M0, D0;
@@ -118,15 +143,17 @@ export function malla(geo, uB, uC) {
 export function posa(q) { q.material.dispose(); q.customDepthMaterial.dispose(); const t = malla(q.geometry); q.material = t.material; q.customDepthMaterial = t.customDepthMaterial; q.userData.uB = null; }
 
 // ---- attori: molte copie animate con un solo disegno ----
-const TA = `attribute vec4 aM;attribute vec4 aP;attribute vec4 iA;attribute vec3 i1;attribute vec3 i2;attribute vec3 i3;attribute vec3 i4;varying vec2 vM;
+const TA = `uniform float uT;${ARIA}attribute vec4 aM;attribute vec4 aP;attribute vec4 iA;attribute vec3 i1;attribute vec3 i2;attribute vec3 i3;attribute vec3 i4;varying vec2 vM;
 vec3 gx(vec3 p,vec3 c,float a){vec3 q=p-c;float k=cos(a),s=sin(a);return vec3(q.x,k*q.y-s*q.z,s*q.y+k*q.z)+c;}
 vec3 gz(vec3 p,vec3 c,float a){vec3 q=p-c;float k=cos(a),s=sin(a);return vec3(k*q.x-s*q.y,s*q.x+k*q.y,q.z)+c;}
+// alberi e fiori (aM.w 9): ondeggiano piano, e quando passa la raffica si piegano uno dopo l'altro
+vec3 chioma(vec3 p){vec3 o=instanceMatrix[3].xyz;float r=raffica(o.xz),h=max(0.,p.y-.35),f=dot(o.xz,vec2(.71,.37));h*=min(1.,h*.45);vec3 d=vec3(.84,0.,.54)*(r*.055+(.007+.016*r)*sin(uT*1.5+f))*h+vec3(-.54,0.,.84)*.006*sin(uT*1.1+f*1.7)*h;p+=(d*mat3(instanceMatrix))/dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz);return p+vec3(.01,0.,-.007)*sin(uT*3.4+position.y*1.3+f)*h*(.2+1.6*r);}
 vec3 arto(vec3 p){float k=aM.w,f=iA.x,m=iA.y,o=floor(iA.z+.5);if(k<10.5)return p;if(k>19.5)return mod(floor(iA.w/exp2(floor(k-20.+.5))),2.)>.5?p:vec3(0.,-999.,0.);if(k>14.5&&k<15.5)return gx(p,aP.xyz,f*2.2);
 bool gamba=k<12.5,sin1=k<11.5||(k>12.5&&k<13.5);if(gamba){if(o==1.)return gx(p,aP.xyz,-1.45);return gx(p,aP.xyz,sin(f+(sin1?0.:3.1416))*m*(o==5.?1.5:1.));}
 float a=sin(f+(sin1?3.1416:0.))*m*(o==5.?1.5:.8);vec3 q=p;if(o==2.&&!sin1)return gz(q,aP.xyz,2.5+sin(f*3.)*.35);if(o==3.)return gz(gx(q,aP.xyz,sin(f*2.+(sin1?0.:1.6))*.5),aP.xyz,(sin1?-1.:1.)*(1.9+sin(f*2.)*.6));if(o==4.)return gx(q,aP.xyz,-.7-sin(f*2.3+(sin1?0.:2.))*.45);if(o==6.&&!sin1)return gx(q,aP.xyz,-1.25);if(o==7.)return gx(q,aP.xyz,-1.5+sin(f*2.)*.12);if(o==1.)return gx(q,aP.xyz,-.35);if(o==8.)return gz(q,aP.xyz,(sin1?-1.:1.)*(2.5+sin(f*3.)*.3));return gx(q,aP.xyz,a);}`;
 function innestaA(m, prof) {
   m.onBeforeCompile = s => {
-    s.uniforms.uN = U.n; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + TA).replace('#include <begin_vertex>', 'vec3 transformed=arto(position);vM=aM.xy;');
+    aria(s); s.uniforms.uN = U.n; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + TA).replace('#include <begin_vertex>', 'vec3 transformed=arto(position);vM=aM.xy;if(aM.w>8.5&&aM.w<9.5)transformed=chioma(transformed);' + (prof ? '' : 'if(instanceMatrix[3].y<22.&&aM.x==0.)vColor.rgb*=1.-uNu*nube(instanceMatrix[3].xz);'));
     if (!prof) { s.vertexShader = s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\nif(aM.z>3.5)vColor=i4;else if(aM.z>2.5)vColor=i3;else if(aM.z>1.5)vColor=i2;else if(aM.z>.5)vColor=i1;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vM;uniform float uN;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vM.y;').replace('#include <emissivemap_fragment>', 'if(vM.x>1.)totalEmissiveRadiance+=vColor*(vM.x-1.)*uN*1.6;else if(vM.x>0.)totalEmissiveRadiance+=vec3(1.,.45,.12)*vM.x*uN*.9;'); }
   }; m.customProgramCacheKey = () => prof ? 'aprof' : 'att'; return m;
 }

@@ -1,4 +1,5 @@
 // Vita: persone con carattere, umore e legami; giochi, traffico, treni, animali, meteo. Niente intelligenza artificiale: solo regole semplici
+import { arredo } from './strade.js';
 import * as T from 'three';
 import { B, U, lin, caso, Forma, malla, Attori, Folla, geoPezzo } from './motore.js';
 import { TY, CASA, H, alt, acquaA, pelo, suoloDi } from './mondo.js';
@@ -137,7 +138,7 @@ export class Vita {
   }
   lascia(p) { const m = p.meta; if (m?.occ === p) m.occ = null; if (p.sed2?.occ === p) p.sed2.occ = null; p.sed2 = null; if (p.coda) { const L = p.coda.L, i = L.indexOf(p); if (i >= 0) L.splice(i, 1); p.coda = null; } if (p.gio) { const g = p.gio.g; if (g) { const i = g.L.indexOf(p); if (i >= 0) g.L.splice(i, 1); if (g.chi === p) g.chi = null; } p.gio = null; p.rx = 0; } p.tene = 0; }
   // ostacolo sul nodo del marciapiede: albero, lampione, semaforo o fioriera (stesse regole del disegno)
-  palo(n) { if (n.pa !== undefined) return n.pa; const C = this.C, s = n.s, lx = n.x - s.a * 6, lz = n.z - s.b * 6, i = lz < 3 ? (lx < 3 ? 0 : 1) : lx < 3 ? 3 : 2, m = C.maschera(s), c = (m & 1) + (m >> 1 & 1) + (m >> 2 & 1) + (m >> 3 & 1); let r = 0; if (s.t === 'ped') r = i === 0 && s.n % 3 === 0 && c > 1 ? 1 : 0; else if (s.t === 'ter') r = 0; else if (s.t === 'via') r = (s.n + i) % 2 || i === s.n % 4 ? 1 : 0; else if (c === 4) r = 1; else if (c === 3) r = i === ([m & 4, m & 8, m & 1, m & 2].findIndex(q => !q) + 2) % 4 ? 1 : 0; else r = s.n % 2 === 0 && i === s.n % 4 ? 1 : 0; return n.pa = r; }
+  palo(n) { if (n.pa !== undefined) return n.pa; const C = this.C, s = n.s, lx = n.x - s.a * 6, lz = n.z - s.b * 6, i = lz < 3 ? (lx < 3 ? 0 : 1) : lx < 3 ? 3 : 2, m = C.maschera(s), c = (m & 1) + (m >> 1 & 1) + (m >> 2 & 1) + (m >> 3 & 1); const r = c === 4 && s.t !== 'ped' && s.t !== 'ter' && (arredo(s)[5] ?? 1) ? 1 : 0; return n.pa = r; }
   // tra due nodi si attraversa la strada?
   attra(a, b) { if (a.s !== b.s) return 0; const C = this.C, s = a.s; if (!C.auto(s)) return 0; const k = a.x === b.x ? (a.x - s.a * 6 < 3 ? 3 : 1) : (a.z - s.b * 6 < 3 ? 0 : 2); return C.maschera(s) & (1 << k) && C.auto(C.str.get(sk(s.a + LATI[k][0], s.b + LATI[k][1]))) ? 1 : 0; }
   strada(p, S, F, duo) {

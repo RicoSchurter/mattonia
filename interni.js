@@ -282,7 +282,7 @@ const funivia = (A, p, w, d) => {
 };
 const altro = (A, p, w, d) => { A.scaffale(w / 2, 0, 0, w - .6); A.banco(w - 1.3, 2, 0, 2, A.tono); A.tapp(1.8, d - 1.6, 2.4, 1.8, A.tono, W); A.tondo(1.8, d - 1.6, .5); A.sedia(.95, d - 1.6, 1); A.sedia(2.65, d - 1.6, 3); A.pianta(w - .5, d - .5); A.posto(1.5, 1.2, PI, 7); };
 
-const STANZE = { casa, casa3: casa, villa, palazzina, torre, market, forno, bar, pizzeria, gelateria, fiori, libri, moda, giochi, zap, galleria, fattoria, fabbrica, porto, benzina, cinema, museo, scuola, ospedale, pompieri, polizia, municipio, funivia };
+export const STANZE = { casa, casa3: casa, villa, palazzina, torre, market, forno, bar, pizzeria, gelateria, fiori, libri, moda, giochi, zap, galleria, fattoria, fabbrica, porto, benzina, cinema, museo, scuola, ospedale, pompieri, polizia, municipio, funivia };
 export function arreda(F, id, S, piano, v = 0) {
   const P = [], [a, b, c, r] = S.o, w = S.w - .72, d = S.d - .72; F.at(a, b, c, r); const o = F.mondo(S.x + .36, S.y + .1, S.z + .36); F.at(o[0], o[1], o[2], r);
   (STANZE[id] || altro)(attrezzi(F, P, v, w, CO[(v + piano * 3) % 8], d), piano, w, d, v); return P;

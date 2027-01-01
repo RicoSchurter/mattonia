@@ -10,6 +10,7 @@ export const SUOLI = { prato: 'Prato', sabbia: 'Sabbia', neve: 'Neve', rossa: 'T
 export const lotti = new Map(), modif = new Map(), acque = new Map(); const memo = new Map();
 const lk = (a, b) => a + ',' + b; export const lottoDi = (x, z) => [Math.floor(x / LOT), Math.floor(z / LOT)];
 export function aggiungiLotto(a, b, s) { lotti.set(lk(a, b), s); memo.clear(); }
+export function togliLotto(a, b) { lotti.delete(lk(a, b)); memo.clear(); }
 export const haLotto = (a, b) => lotti.has(lk(a, b));
 export const k2 = (x, z) => (x + 50000) * 100000 + z + 50000, dk = k => [Math.floor(k / 100000) - 50000, k % 100000 - 50000];
 function base(x, z) {

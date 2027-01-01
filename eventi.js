@@ -12,11 +12,11 @@ const capodanno = () => { const d = new Date(), g = d.getDate(), m = d.getMonth(
 const PESI = { ladro: 3, incendio: 3, gattino: 2, compleanno: 1.6, concerto: 1.6, mercato: 1.5, nozze: 1.3, parata: 1.4, botti: 2, festino: 2.2 };
 
 export class Eventi {
-  constructor({ sc, C, V, snd, avviso, moneta, occupato }) { Object.assign(this, { sc, C, V, snd, avviso, moneta, occupato: occupato || (() => false) }); this.on = true; this.t = 0; this.prox = rnd(90, 150); this.ev = null; this.ult = []; this.att = []; this.vei = []; this.com = []; this.poi = []; this.cose = []; this.co = []; this.carcere = 'carcere'; this.M = new T.Matrix4(); this.Q = new T.Quaternion(); this.E = new T.Euler(); this.P3 = new T.Vector3(); this.S3 = new T.Vector3(); this.sir = 0; }
+  constructor({ sc, C, V, snd, avviso, moneta, occupato }) { Object.assign(this, { sc, C, V, snd, avviso, moneta, occupato: occupato || (() => false) }); this.on = true; this.t = 0; this.prox = rnd(360, 600); this.ev = null; this.ult = []; this.att = []; this.vei = []; this.com = []; this.poi = []; this.cose = []; this.co = []; this.carcere = 'carcere'; this.M = new T.Matrix4(); this.Q = new T.Quaternion(); this.E = new T.Euler(); this.P3 = new T.Vector3(); this.S3 = new T.Vector3(); this.sir = 0; }
   get attivo() { return !!this.ev; }
   get guida() { const e = this.ev, g = e?.g; if (!g) return null; const a = g.a || g; return { t: g.t, x: a.x, z: a.z, ry: g.ry }; }
   spegni() { this.on = false; this.chiudi(); this.vei.slice().forEach(m => this.via(m)); this.poi = []; }
-  accendi() { this.on = true; this.prox = rnd(60, 120); }
+  accendi() { this.on = true; this.prox = rnd(240, 480); }
 
   // ---- la città è cambiata ----
   sincronizza() {
@@ -45,7 +45,7 @@ export class Eventi {
     if (this.ev) return false; const e = this.ev = { k, t: 0, L: [], ber: [], g: null, op, n: 0 }; let g; try { g = this['_' + k](e); const r = g.next(0); if (r.done && !e.ok) { this.chiudi(1); return false; } } catch (x) { console.warn('evento', k, x); this.chiudi(1); return false; } e.L.push(g); this.ult.push(k); if (this.ult.length > 4) this.ult.shift(); return true;
   }
   insieme(g) { this.ev?.L.push(g); }
-  chiudi(niente) { const e = this.ev; this.ev = null; if (!e) return; for (const c of this.com) this.lasciaP(c.p, c); this.com = []; for (const a of this.att.slice()) { if (!a.p && a.vis > .3 && !niente) for (let i = 0; i < 5; i++) this.V.fx.fumo(a.x + rnd(-.4, .4), a.y + rnd(.3, 1.6), a.z + rnd(-.4, .4), .3, 0xF2F2F2); this.togli(a); } for (const q of this.cose) { this.sc.remove(q); q.geometry.dispose(); } this.cose = []; this.nf = 0; if (this.fi) this.fi.count = 0; if (this.gat) this.gat.q.count = 0; for (const m of this.vei) if (!m.torna) { m.torna = 1; this.co.push(this.rientra(m)); } this.prox = max(this.prox, rnd(240, 420)); }
+  chiudi(niente) { const e = this.ev; this.ev = null; if (!e) return; for (const c of this.com) this.lasciaP(c.p, c); this.com = []; for (const a of this.att.slice()) { if (!a.p && a.vis > .3 && !niente) for (let i = 0; i < 5; i++) this.V.fx.fumo(a.x + rnd(-.4, .4), a.y + rnd(.3, 1.6), a.z + rnd(-.4, .4), .3, 0xF2F2F2); this.togli(a); } for (const q of this.cose) { this.sc.remove(q); q.geometry.dispose(); } this.cose = []; this.nf = 0; if (this.fi) this.fi.count = 0; if (this.gat) this.gat.q.count = 0; for (const m of this.vei) if (!m.torna) { m.torna = 1; this.co.push(this.rientra(m)); } this.prox = max(this.prox, rnd(600, 1000)); }
   tocca(x, y, sch) { const e = this.ev; if (!e) return false; let b = null, k = 1; for (const q of e.ber) { const a = q.a || q, s = sch(a.x, a.y + (q.h ?? 1.2), a.z), d = hypot(s[0] - x, s[1] - y) / (q.r || 46); if (s[2] < 1 && d < k) { k = d; b = q; } } if (!b) return false; b.f(); return true; }
   premio(n, x, y, z) { this.moneta(n); this.V.fx.moneta(x, y, z); this.snd.moneta?.(); }
   vicina(x, z, d = 110) { return hypot(this.cam.x - x, this.cam.z - z) < d; }

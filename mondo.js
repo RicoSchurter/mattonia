@@ -82,5 +82,5 @@ vec3 fi=mix(mix(gi,al,tr*.82*(.35+.65*se)),n,uN*uN*(3.-2.*uN));gl_FragColor=vec4
 }
 export class Nuvole {
   constructor(sc) { const F = new Forma(); F.slot = 1; for (const [x, y, z, r] of [[0, 0, 0, 3.4], [3.4, -.6, .6, 2.5], [-3.6, -.5, -.4, 2.7], [1.4, .9, -1.5, 2.3], [-1.3, .3, 1.9, 2.2], [6, -1.2, 0, 1.5], [-6.2, -1.1, .4, 1.6]]) { F.cyl(x, y - r * .5, z, r, r, r * .62, 0xffffff, 18); F.cyl(x, y + r * .12, z, r * .72, r * .72, r * .45, 0xffffff, 16); } this.A = new Attori(sc, F.geo(), 14); this.n = []; for (let i = 0; i < 14; i++) { this.A.nuovo(0xffffff); this.n.push([-160 + i * 25, 50 + caso(i, 4) * 12, -90 + caso(i, 9) * 150, .7 + caso(i, 2) * .7, .6 + caso(i, 5) * .6]); } }
-  muovi(t, cx, cz) { this.n.forEach((n, i) => { const x = ((n[0] + t * n[4] - cx + 10180) % 360) - 180 + cx; this.A.metti(i, x, n[1] + Math.sin(t * .3 + i) * .6, n[2] + cz * .8, .2 * i, n[3] * (1 + U.g.value * .5)); }); this.A.fine(); }
+  muovi(t, cx, cz) { this.n.forEach((n, i) => { const x = ((n[0] + t * n[4] - cx + 10180) % 360) - 180 + cx; this.A.metti(i, x, n[1] + Math.sin(t * .3 + i) * .6, n[2] + cz * .8, .2 * i, n[3] * (1 + U.g.value * .5) * (this.chiara?.(x, n[1], n[2] + cz * .8, i) ?? 1)); }); this.A.fine(); }
 }

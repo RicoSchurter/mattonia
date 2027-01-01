@@ -31,7 +31,10 @@ export class Citta {
   }
   conta(t) { let n = 0; for (const o of this.ogg) if (o.t === t) n++; return n; } n(t) { let n = 0; for (const o of this.vivi) if (o.t === t) n++; return n; } cat(c) { let n = 0; for (const o of this.ogg) if (DEF[o.t].cat === c) n++; return n; } nat() { return this.ogg.filter(o => DEF[o.t].cat === 'natura').length; } ab() { return this.vivi.reduce((a, o) => a + (DEF[o.t].ab || 0) * (o.ex || 1), 0); } imp() { return this.vivi.reduce((a, o) => a + (o.imp || 0), 0); } maxPiani() { return this.ogg.reduce((a, o) => Math.max(a, o.t === 'torre' ? o.ex || 1 : 0), 0); } tipoStr(t) { let n = 0; for (const s of this.str.values()) if (s.t === t) n++; return n; }
   costo(d) { if (this.libero || this.inv[d.id] > 0 || d.raro) return 0; const n = d.tipo === 'lotto' ? this.st.terre || 0 : d.k > 1 ? this.conta(d.id) : 0; return Math.round(d.c * Math.min(3, Math.pow(d.k || 1, n)) / (d.c > 30 ? 5 : 1)) * (d.c > 30 ? 5 : 1); }
-  sbloccato(d) { return this.libero || !d.da || (this.st.maxAb || 0) >= d.da || this.conta(d.id) > 0; }
+  sbloccato(d) { return this.libero || !d.da || this.aperti().has(d.id) || this.conta(d.id) > 0; }
+  // le novità arrivano una alla volta: chi aveva già qualcosa di aperto lo tiene
+  aperti() { const s = this.st; if (!Array.isArray(s.ap)) s.ap = CAT.filter(d => d.da && (s.maxAb || 0) >= d.da).map(d => d.id); if (this._ap !== s.ap || this._an !== s.ap.length) { this._ap = s.ap; this._an = s.ap.length; this._as = new Set(s.ap); } return this._as; }
+  apriNovita(id) { const A = this.aperti(), m = this.st.maxAb || 0, d = id ? DEF[id] : CAT.filter(d => d.da && d.da <= m && !d.raro && !A.has(d.id)).sort((a, b) => a.da - b.da - (a.cat === 'servizi' ? 5 : 0) + (b.cat === 'servizi' ? 5 : 0))[0]; if (!d || A.has(d.id)) return null; this.st.ap.push(d.id); this.st.nuovi = [...(this.st.nuovi || []), d.id].slice(-6); return d; }
   // ---- mettere e togliere ----
   metti(t, x, z, r, c = 0, o = {}) { const q = { id: this.id++, t, x, z, r, c, v: o.v ?? Math.floor(Math.random() * 60), ex: o.ex || 0, imp: o.imp, y: 0 }; if (DEF[t].p && q.imp == null) q.imp = 1; this.ogg.push(q); return q; }
   leva(o) { const i = this.ogg.indexOf(o); if (i >= 0) this.ogg.splice(i, 1); this.sporca(o); }
@@ -86,7 +89,7 @@ export class Citta {
   }
   // i primi negozi rendono pieno; quando la città è grande ogni nuovo guadagno pesa un po' meno: niente miliardi
   lordo(o) { const d = DEF[o.t]; if (!d.r || o.cos != null || d.lib && (o.np || 0) < 12 || !this.collegato(o) && !d.monte) return 0; const u = this.umore().tot, f = Math.min(1, .5 + this.ab() / 26); return d.r * f * (1 + .32 * (Math.min(d.p || 1, o.imp || 1) - 1)) * (u > .85 ? 1.25 : u > .65 ? 1.1 : u < .4 ? .8 : 1); }
-  freno() { if (this.frV !== this.ver) { let r = 0; for (const o of this.ogg) r += this.lordo(o); this.fr = r > 180 ? Math.pow(180 / r, .6) : 1; this.frV = this.ver; } return this.fr; }
+  freno() { if (this.frV !== this.ver) { let r = 0; for (const o of this.ogg) r += this.lordo(o); this.fr = r > 45 ? Math.pow(45 / r, .64) : 1; this.frV = this.ver; } return this.fr; }
   resa(o) { return Math.round(this.lordo(o) * this.freno()); }
   rendita() { return conti(this).netto; }
   cAssumi(o) { return Math.round(DEF[o.t].r * .9 * Math.pow(1.5, (o.imp || 1) - 1) / 5) * 5 || 40; } cPiano(o) { return Math.round(70 * Math.min(4, Math.pow(1.12, o.ex || 1)) / 5) * 5; }

@@ -1,7 +1,7 @@
 // Catalogo: tutto quello che si può mettere sull'isola
 import * as E from './edifici.js';
 import * as G from './edifici2.js';
-import * as N3 from './edifici3.js'; import * as N4 from './edifici4.js'; import * as N5 from './edifici5.js'; import { STANZE } from './interni.js';
+import * as N3 from './edifici3.js'; import * as N4 from './edifici4.js'; import * as N5 from './edifici5.js'; import * as N6 from './edifici6.js'; import * as N7 from './edifici7.js'; import * as N8 from './edifici8.js'; import { STANZE } from './interni.js';
 export const CATEG = [['strade', 'Strade'], ['terra', 'Terreno'], ['case', 'Case'], ['negozi', 'Negozi'], ['lavoro', 'Lavoro'], ['svago', 'Svago'], ['sport', 'Sport'], ['servizi', 'Servizi'], ['viaggi', 'Viaggi'], ['storia', 'Storia'], ['natura', 'Natura'], ['arredo', 'Arredo'], ['animali', 'Animali'], ['pezzi', 'Pezzi'], ['speciali', 'Speciali']];
 const MU = [0xF2D58C, 0x9CC5B4, 0xF0B7A4, 0x8FC7D9, 0xF3EFE6, 0xC9B3DD], TT = [0xC8553D, 0x4A4F57, 0x6D3A2E, 0x35596B, 0x1B62B8, 0x5A3D78];
 export const COL = [0xC7202A, 0xEE7B1E, 0xF6BE1E, 0x8CCB45, 0x3E9A3A, 0x29A7A0, 0x4FB4E8, 0x1B62B8, 0x7A3FA8, 0xF08FC0, 0xF3EFE6, 0xC6CBD0, 0x8D949B, 0x252A31, 0x74492A, 0xD9C7A5];
@@ -31,8 +31,8 @@ export const CAT = [
 // lotti liberi: il muro, il tetto e la forma li decide chi gioca, con i pezzi sciolti. Da 12 pezzi in su funzionano davvero
 const lib = (id, n, c, da, o) => ed(id, n, 'pezzi', c, 12, 12, 12, 12, 'n', F => { F.at(...F._o); F.box(0, 0, 0, 12, .3, 12, 0xD9DBD6, { r: .5 }); F.botts(0, .3, 0, 12, 10, 0xD9DBD6); F.box(5, .3, 10.4, 2, .1, 1.4, 0x3E9A3A, { r: .9 }); F.cyl(9.4, .3, 11.2, .07, .09, 1.5, 0x252A31, 8); F.box(8.7, 1.5, 11.14, 1.4, .7, .12, 0xF6BE1E); F.porta = F.mondo(6, .3, 11); }, { px: 6, lib: 1, da, ...o });
 CAT.splice(CAT.findIndex(c => c.cat === 'pezzi'), 0, lib('mia_casa', 'La mia casa', 45, 0, { ab: 4, idee: ['casa', 'casa3', 'villa'] }), lib('mio_market', 'Il mio supermercato', 60, 0, { r: 60, s: { cibo: 18 }, p: 4, idee: ['market', 'galleria'] }), lib('mio_bar', 'Il mio bar', 110, 0, { r: 52, s: { cibo: 8, svago: 9 }, p: 3, idee: ['bar', 'pizzeria', 'gelateria'] }), lib('mio_negozio', 'Il mio negozio', 180, 10, { r: 70, s: { svago: 9 }, p: 3, idee: ['moda', 'giochi', 'libri'] }), lib('mio_svago', 'Il mio parco', 120, 12, { s: { svago: 16, natura: 6 }, idee: ['parcogiochi', 'giostra', 'parco'] }));
-for (const x of [...N3.NUOVI, ...N4.NUOVI, ...N5.NUOVI]) CAT.push({ tipo: 'ed', k: 1.25, ...x });
-Object.assign(STANZE, N3.STANZE, N4.STANZE, N5.STANZE);
+for (const x of [...N3.NUOVI, ...N4.NUOVI, ...N5.NUOVI, ...N6.NUOVI, ...N7.NUOVI, ...N8.NUOVI]) CAT.push({ tipo: 'ed', k: 1.25, ...x });
+Object.assign(STANZE, N3.STANZE, N4.STANZE, N5.STANZE, N6.STANZE, N7.STANZE, N8.STANZE);
 export const DEF = Object.fromEntries(CAT.map(c => [c.id, c]));
 export const RARI = CAT.filter(c => c.raro).map(c => c.id);
 export const BISOGNI = { casa: 'Casa', cibo: 'Cibo', svago: 'Svago', lavoro: 'Lavoro', natura: 'Natura', energia: 'Energia', trasporti: 'Trasporti', istruzione: 'Scuola e cultura', sicurezza: 'Sicurezza', salute: 'Salute' };

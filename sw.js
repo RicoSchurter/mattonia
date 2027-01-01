@@ -1,7 +1,7 @@
 // Il gioco resta sul dispositivo e funziona anche senza internet.
 // Una versione nuova si scarica intera in disparte: se manca anche un solo file, resta quella di prima.
 // I salvataggi non stanno qui: un aggiornamento non li tocca.
-const N = 'mattonia-2dc1ac5bb1', F = ["cantiere.js", "citta.js", "corpi.js", "dati.js", "deposito.js", "edifici.js", "edifici2.js", "edifici3.js", "edifici4.js", "edifici5.js", "esempio.js", "fredoka.woff2", "gioco.js", "icona-180.png", "icona-192.png", "icona-512.png", "index.html", "interni.js", "manifest.webmanifest", "mondo.js", "motore.js", "pezzi.json", "strade.js", "suono.js", "three.js", "vita.js"];
+const N = 'mattonia-2d8d4d70e9', F = ["cantiere.js", "citta.js", "corpi.js", "dati.js", "deposito.js", "edifici.js", "edifici2.js", "edifici3.js", "edifici4.js", "edifici5.js", "edifici6.js", "edifici7.js", "edifici8.js", "esempio.js", "fredoka.woff2", "gioco.js", "icona-180.png", "icona-192.png", "icona-512.png", "index.html", "interni.js", "manifest.webmanifest", "mondo.js", "motore.js", "pezzi.json", "strade.js", "suono.js", "three.js", "vita.js"];
 self.addEventListener('install', e => e.waitUntil(caches.open(N).then(c => c.addAll(['./', ...F].map(u => new Request(u, { cache: 'reload' }))))));
 self.addEventListener('message', e => { if (e.data === 'entra') self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('mattonia-') && x !== N).map(x => caches.delete(x)))).then(() => self.clients.claim())));

@@ -21,7 +21,7 @@ const meno = (C, L) => L.filter(Boolean).sort((a, b) => C.costo(a) * (1 + C.cont
 // un consiglio solo, il più utile adesso
 export function consiglio(C) {
   const s = societa(C), u = C.umore().cons, L = CAT.filter(d => d.tipo === 'ed' && !d.raro && !d.lib && C.sbloccato(d)); if (u?.scol) return u;
-  if (s.disoc >= 3 && s.disoc > s.adulti * .15 && s.lib < s.disoc) { const d = L.filter(d => d.p > 1 && d.r && !QUAL.test(d.id) && !d.mare).sort((a, b) => C.costo(a) / a.p * (1 + C.conta(a.id)) - C.costo(b) / b.p * (1 + C.conta(b.id)))[0]; if (d) return { d, t: `${s.disoc} persone cercano lavoro.` }; }
+  if (s.disoc - s.lib >= 3 && s.disoc > s.adulti * .12) { const d = L.filter(d => d.p > 1 && d.r && !QUAL.test(d.id) && !d.mare).sort((a, b) => C.costo(a) / a.p * (1 + C.conta(a.id)) - C.costo(b) / b.p * (1 + C.conta(b.id)))[0]; if (d) return { d, t: `${s.disoc} persone cercano lavoro.` }; }
   if (s.disoc >= 2 && !s.cassa) { const d = L.find(d => d.id === 'cassadis'); if (d) return { d, t: 'Chi cerca lavoro non ha ancora una cassa disoccupazione.' }; }
   if (s.cura >= 3) { const d = L.find(d => d.id === 'asilo'); if (d) return { d, t: `${s.cura} genitori sono a casa con i figli piccoli. Con un asilo possono lavorare.` }; }
   if (s.giov - s.app >= 2 && !s.prof) { const d = L.find(d => d.id === 'scuolaprof'); if (d) return { d, t: 'I giovani vogliono imparare un mestiere.' }; }

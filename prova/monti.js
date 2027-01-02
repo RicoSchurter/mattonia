@@ -1,0 +1,97 @@
+// Monti: gli strumenti della montagna (cascate, seggiovia, funicolare, sentieri, grotte), le gite della gente e gli animali di lassù
+import * as T from 'three';
+import { B, U, caso, Forma, malla } from './motore.js';
+import { H, alt, acquaA, haLotto, k2 } from './mondo.js';
+import { DEF, COL } from './dati.js'; import { gente, COSE as K } from './corpi.js';
+import * as CAS from './cascate.js'; import * as IMP from './impianti.js'; import { Grotte } from './grotte.js'; import { Sentieri } from './sentieri.js'; import { Bestie } from './bestie.js';
+const { hypot, sin, cos, atan2, floor, random, min, max, abs } = Math, PI = Math.PI, cas = a => a[floor(random() * a.length)], rnd = (a, b) => a + random() * (b - a), ang = (a, b) => ((a - b) % (PI * 2) + PI * 3) % (PI * 2) - PI, $ = i => document.getElementById(i);
+const MAG = [0xC7202A, 0x1B62B8, 0xF6BE1E, 0x3E9A3A, 0xEE7B1E, 0x7A3FA8, 0x29A7A0, 0xF3EFE6], BRA = [0x27406B, 0x3A3F47, 0x7A5A3A, 0x1F5E5A, 0xC9B48A], CAP = [0x3A2416, 0x6B3F1D, 0xD9A441, 0x1D1A1A, 0xA8481F], PELLE = [0xF1C9A5, 0xE0AC7E, 0xC68642, 0x8D5A3B, 0x6B4226];
+
+// ---- gite: chi sale, guarda il panorama e torna giù ----
+class Gite {
+  constructor(MO) { this.MO = MO; this.L = []; this.A = gente(MO.sc, 60); this.na = 0; this.t = 2; }
+  veste(e, i) { this.A.colora(i, ...e.col); }
+  nuovo(o) { const e = { f: random() * 6, amp: .04, posa: 0, st: 'sta', t: 1, ry: 0, vis: 0, via: [], ...o }; this.L.push(e); this.ve = 1; return e; }
+  comparsa(x, y, z) { let c = K.zaino | cas([K.corti, K.lunghi, K.ricci]) | K.sorriso; if (random() < .55) c |= K.berretto; if (random() < .3) c |= K.occhiali; return this.nuovo({ x, y, z, sc: random() < .22 ? rnd(.6, .7) : rnd(.94, 1.05), co: c, col: [cas(MAG), cas(BRA), cas(CAP), cas(PELLE)] }); }
+  // una persona vera comincia la gita: porta con sé chi la segue
+  prendi(p) { const V = this.MO.V, L = [p, ...V.P.filter(q => q.segue === p && !q.dentro && !q.ev)].slice(0, 4), R = []; for (const q of L) { V.lascia(q); q.ev = 1; q.rotta = [{ x: q.x, z: q.z }]; q.i = 0; q.ch = 0; q.posa = 0; q.dentro = 0; q.cool = 99; if (q.segue) { q.segue = null; } R.push(this.nuovo({ p: q, x: q.x, y: q.y, z: q.z, ry: q.ry, sc: q.sc, vis: 1, co: q.fix | K.sorriso | K.zaino, col: [q.lav && q.tipo === 'lavoro' ? q.col[0] : q.col[0], q.col[1], q.col[2], q.col[3]] })); } return R; }
+  // fine della gita: la persona torna alla sua vita (o a casa, se non si può più scendere a piedi)
+  libera(e, qui) { e.via = []; e.st = 'via'; const p = e.p; if (!p) return; e.p = null; e.vis = 0; if (p.morto) return; p.ev = 0; p.rotta = null; p.trac = null; p.meta = null; p.posa = 0; p.cool = rnd(3, 9); p.svago = 0; p.fame = max(p.fame, .2); p.um = min(1, p.um + .25); p.chiave = 'giro'; if (qui) { p.x = e.x; p.z = e.z; p.y = e.y; p.ry = e.ry; p.att = rnd(.3, 1.5); p.vis = 1; } else { const f = this.MO.V.fronteDi(p.casa); p.dentro = 1; p.tipo = 'casa'; p.x = f.px; p.z = f.pz; p.att = rnd(2, 6); p.fare = 'è a casa'; } }
+  va(e, via, poi) { e.st = 'va'; e.via = via; e.poi = poi; e.posa = 0; }
+  sta(e, t, posa, ry, poi) { e.st = 'sta'; e.t = t; e.posa = posa; e.ryt = ry; e.poi = poi; }
+  sali(e, d, su) { const o = this.MO.im.m.get(d); if (!o) return this.libera(e); e.im = d; e.st = 'coda'; e.su = su; e.pronto = 0; (su ? o.qb : o.qa).push(e); if (e.p) e.p.fare = d.t === 'fun' ? 'aspetta la funicolare' : 'aspetta la seggiovia'; }
+  // il biglietto: poche monete, solo in salita
+  paga(e) { if (e.su) return; const { G, V } = this.MO; G.soldi += 2; if (e.p) V.fx.moneta(e.x, e.y + 2.6, e.z); }
+  // posto in fila, sul marciapiede della stazione
+  coda(e, o, d) { const i = (e.su ? o.qb : o.qa).indexOf(e), su = e.su, p = o.p; let l, s, y; if (d.t === 'fun') { l = (su ? -1 : 1) * (2.2 + (i % 2) * .3); s = .9 + (i % 6) * .9; y = o.P.lin(su ? o.len - s : s) + .42 + (i > 5 ? 0 : 0); } else { l = (su ? -1 : 1) * (i < 2 ? 1.05 + (i % 2) * .9 : 2.5); s = i < 2 ? .7 : 1.2 - i * .95; y = (su ? p.h1 : p.h0) + .24; } const q = p.q.w(l, su ? o.len - s : s); return [q[0], q[1], y, i]; }
+  // arrivo in stazione
+  scende(e, d, o, su, k) {
+    const b = o.belv[su], p = o.p, y = (su ? p.h1 : p.h0) + .24, W = (l, s) => p.q.w(l, su ? o.len - s : s), v = d.t === 'fun' ? [[...W(k ? 2.2 : -2.2, 3), e.y], [...W(k ? 3.2 : -3.2, -.4), y], [...W(k ? 3.2 : -3.2, -5.4), y]] : su ? [[...W(2.4, .4), y], [...W(2.6, -4.6), y]] : [[...W(2.4, 0), y], [...W(2.6, -4.6), y]]; e.im = null; e.posa = 0; if (e.p) e.p.fare = su ? 'guarda il panorama' : 'torna dalla gita'; this.va(e, [...v, [...b.e]], () => su ? this.cima(e, d, o, 2 + floor(random() * 2)) : this.fine(e, d, o));
+  }
+  cima(e, d, o, n) {
+    if (!this.MO.im.m.has(d)) return this.libera(e); o = this.MO.im.m.get(d); const L = o.belv[1].L, giu = () => { const s = this.MO.se?.giu(o); if (s) { if (e.p) e.p.fare = 'scende a piedi'; this.va(e, [...s, [...o.belv[0].e]], () => this.fine(e, d, this.MO.im.m.get(d))); } else this.va(e, [[...o.belv[1].e]], () => this.sali(e, d, 1)); };
+    if (!n || !L.length) return giu(); const q = cas(L); this.va(e, [q], () => { const foto = random() < .4; if (foto) e.co |= K.telefono; this.sta(e, rnd(3.5, 8), foto ? 6 : random() < .4 ? 2 : 0, atan2(q[0] - o.belv[1].e[0], q[1] - o.belv[1].e[1]) + rnd(-.5, .5), () => { e.co &= ~K.telefono; this.cima(e, d, o, n - 1); }); });
+  }
+  fine(e, d, o) { if (e.p || !o) return this.libera(e, 1); const W = (l, s) => o.p.q.w(l, s), y = o.p.h0 + .24, L = d.t === 'fun' ? [[...W(-3.2, -5.3), y], [...W(-3.2, -1.2), y], [...W(0, -1.2), y]] : [[...W(-.6, -4.7), y], [...W(-.6, -2.4), y], [...W(-2.1, -2.3), y]]; this.va(e, L, () => { e.st = 'via'; }); }
+  // ogni tanto arriva qualcuno con lo zaino
+  arrivi(dt, ora) { if ((this.t -= dt) > 0) return; this.t = rnd(2.5, 6); const M = [...this.MO.im.m]; if (!M.length || ora < 7.5 || ora > 19.5 || !this.MO.V.P.length || this.MO.V.meteo.k > .4) return; const [d, o] = cas(M), n = this.L.filter(e => e.li === d && !e.p).length; if (n >= min(9, 2 + this.MO.V.P.length / 4, 3 + o.len / 14) || this.L.length > 46) return; const fu = d.t === 'fun', g = o.p.q.w(fu ? 0 : -2.1, fu ? -1.4 : -2.4), e = this.comparsa(g[0], o.p.h0 + .24, g[1]); e.li = d; this.va(e, [fu ? [...o.p.q.w(2.4, -.6), o.p.h0 + .24] : [...o.p.q.w(1.6, -3), o.p.h0 + .24]], () => this.sali(e, d, 0)); }
+  passo(dt, ora) {
+    this.arrivi(dt, ora); const G = this.MO.G, D = []; for (const e of this.L) {
+      if (e.p?.morto) { e.p = null; e.st = 'via'; } if (e.st === 'via') { e.vis -= dt * 4; if (e.vis <= 0) { D.push(e); continue; } } else e.vis = min(1, e.vis + dt * 3);
+      let tx, tz, ty, mo = 0; if (e.st === 'va') { const q = e.via[0]; if (!q) { const f = e.poi; e.poi = null; e.st = 'sta'; e.t = 1; e.ryt = undefined; f?.(); } else { [tx, tz, ty] = q; ty ??= G.suolo(tx, tz); } } else if (e.st === 'coda') { const d = e.im, o = this.MO.im.m.get(d); if (!o) { this.libera(e); continue; } const q = this.coda(e, o, d); [tx, tz, ty] = q; e.pronto = hypot(tx - e.x, tz - e.z) < .25 && q[3] < (d.t === 'fun' ? 6 : 2); e.ryt = o.ry + (d.t === 'fun' ? (e.su ? PI / 2 : -PI / 2) : 0) + (d.t === 'seg' && e.su ? PI : 0); } else if (e.st === 'sta') { if ((e.t -= dt) < 0) { const f = e.poi; e.poi = null; e.posa = 0; e.t = 2; f ? f() : this.libera(e, 1); } }
+      if (tx !== undefined) { const dx = tx - e.x, dz = tz - e.z, d = hypot(dx, dz), v = (e.sc < .8 ? 1.5 : 1.75) * dt; if (d < .12 || d <= v) { e.x = tx; e.z = tz; if (e.st === 'va') e.via.shift(); } else { e.x += dx / d * v; e.z += dz / d * v; e.f += v * 3.3 / e.sc; mo = 1; e.ry += ang(atan2(dx, dz), e.ry) * min(1, dt * 8); } const su = e.st === 'va' && !(e.via[0]?.[2] !== undefined && d < 3) ? G.suolo(e.x, e.z) + (this.MO.se?.sopra(e.x, e.z) || 0) : ty; e.y += ((e.st === 'va' && e.via[0]?.[2] === undefined ? max(su, -2) : ty) - e.y) * min(1, dt * 9); }
+      if (!mo && e.st !== 'viaggio') { e.f += dt * (e.posa === 2 ? 2 : 1); if (e.ryt !== undefined) e.ry += ang(e.ryt, e.ry) * min(1, dt * 5); } if (e.st !== 'viaggio') e.amp += ((mo ? .62 : .04) - e.amp) * min(1, dt * 10); if (e.p) { e.p.x = e.x; e.p.y = e.y; e.p.z = e.z; e.p.ry = e.ry; e.p.mo = mo; }
+    }
+    if (D.length) { this.L = this.L.filter(e => !D.includes(e)); this.ve = 1; } const A = this.A; while (A.q.count < min(60, this.L.length)) A.nuovo(0xffffff, 0xffffff, 0xffffff, 0xffffff); A.q.count = min(60, this.L.length); for (let i = 0; i < A.q.count; i++) { const e = this.L[i]; if (this.ve) this.veste(e, i); A.metti(i, e.x, e.y + (e.amp > .1 && e.st !== 'viaggio' ? e.amp * abs(sin(e.f)) * .08 : 0), e.z, e.ry, e.sc * max(.01, e.vis), e.f, e.amp, 0, 0, e.posa + sin(e.f * .3 + e.sc * 40) ** 3 * .3, e.co); } this.ve = 0; if (A.q.count) A.fine();
+  }
+}
+
+export class Monti {
+  constructor(k) {
+    const MO = this; this.k = k; k.el ||= (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }; const { G, V, sc } = k; Object.assign(this, { G, V, sc, DEF }); if (G.st.mo && !Array.isArray(G.st.mo)) { G.st.mti ||= G.st.mo; delete G.st.mo; } this.st = G.st.mti ||= {}; this.gita = new Gite(this); this.im = new IMP.Impianti(this); this.gro = new Grotte(this); this.se = new Sentieri(this); this.be = new Bestie(this); this.gr = new T.Group(); sc.add(this.gr); const ri = G.ricalcola; G.ricalcola = function () { ri.call(this); MO.occupa(); }; this.sincronizza(); G.ricalcola();
+    const mz = k.MZ, g0 = (Object.getOwnPropertyDescriptor(mz, 'elenco') || Object.getOwnPropertyDescriptor(Object.getPrototypeOf(mz), 'elenco')).get, im = this.im; Object.defineProperty(mz, 'elenco', { configurable: true, get() { return [...g0.call(mz), ...im.elenco]; } });
+    const c = (h, o) => new T.MeshBasicMaterial({ color: h, transparent: true, opacity: o, depthWrite: false }); this.mB = c(0x2FB4F0, .62); this.mS = c(0x8A6038, .5); this.mV = c(0x4CE07A, .8); this.mR = c(0xFF4438, .7);
+  }
+  // le celle delle mie cose: nessuno ci costruisce sopra, e toccandole si apre la loro scheda
+  occupa() { const { G } = this, f = { ogg: d => ({ id: -1, t: 'mo_' + d.t, x: Math.round(d.a[0]), z: Math.round(d.a[1]), r: 0, c: 0, v: 0, ex: 0, y: 0, mo: d }), metti: (x, z, o, y, pic) => { const k = k2(x, z); if (G.chi.has(k) && !G.chi.get(k).mo) return; G.chi.set(k, o); if (!pic || y < G.suolo(x + .5, z + .5) + 1.3) G.alto.set(k, max(G.alto.get(k) ?? -9, y)); } }; this.im.occupa(f); this.se?.occupa(f); }
+  // se è cambiato qualcosa: si rifà chi occupa le caselle, e il prato solo lì
+  caselle() { const N = [...this.im.m.keys(), ...this.se.m.keys()], v = this.oc; if (v && v.length === N.length && N.every((d, i) => d === v[i])) return; this.oc = N; if (!v && !N.length) return; const { G } = this, mie = () => { const s = new Set(); for (const [k, o] of G.chi) if (o.mo) s.add(k); return s; }, a = mie(); G.ricalcola(); const b = mie(); for (const [p, q] of [[a, b], [b, a]]) for (const k of p) if (!q.has(k)) for (const t of G.terra.tocca(floor(k / 1e5) - 5e4, k % 1e5 - 5e4)) G.terraSp(t); G.aggiorna(); }
+  sincronizza() { this.im.sincronizza(); this.se.sincronizza(); this.caselle(); this.luoghi(); this.se.luoghi(); this.be?.sincronizza(); }
+  // le stazioni vicine a una strada diventano una meta
+  luoghi() { const { V, G } = this; for (const l of V.L) if (l.int && DEF[l.o?.t]?.cava) l.nome = 'nella grotta'; if (!G.nodi?.length) return; for (const [d, o] of this.im.m) { const [x, z] = o.belv[0].e, [u, v] = V.parti(x, z, [1e9, 0]); if (hypot(u - x, v - z) > 40 || !V.libera(u, v, x, z, 1)) continue; const nome = d.t === 'fun' ? 'in funicolare' : 'in seggiovia', m = { k: 'svago', x, z, y: undefined, fx: u, fz: v, via: [], nome, ev: p => { const R = this.gita.prendi(p); R.forEach((e, i) => this.gita.sta(e, .2 + i * .5, 0, undefined, () => this.gita.sali(e, d, 0))); } }; for (let i = 0; i < 2 + V.L.length / 60; i++) V.L.push(m); } }
+
+  // ---- posare: un tocco o due, poi il pulsante ----
+  scegli(d) { this.d = d; this.p = null; this.pu = []; this.pro = null; $('metti').hidden = false; $('mano').hidden = true; $('met2').classList.remove('due'); $('gira').hidden = $('colore').hidden = true; $('colori').hidden = true; this.modi(); this.testo(); this.k.PR?.pulisci?.(); }
+  testo(m) { const a = $('aiuto'), d = this.d; a.classList.toggle('mal', !!m); a.textContent = m || (this.pro?.ok ? d.fatto || 'Qui va bene' : this.pu.length && d.due ? d.due : d.uno); $('metti').textContent = d.crea; $('metti').classList.toggle('no', !this.pro?.ok); }
+  modi() { const m = $('modi'), L = this.d.sce; m.hidden = !L; if (!L) return; const v = this.st.sc ||= {}; v[this.d.id] ??= L[1]?.[0] ?? L[0][0]; m.innerHTML = `<div class="tab" role="group">${L.map(([k, n]) => `<button data-v="${k}"${v[this.d.id] === k ? ' class="on"' : ''}>${n}</button>`).join('')}</div>`; m.querySelectorAll('button').forEach(b => b.onclick = () => { v[this.d.id] = +b.dataset.v; this.k.snd.clac(0, .5); this.modi(); this.prova(); }); }
+  tocca(x, z, inizio) {
+    const d = this.d; x = Math.round(x * 2) / 2; z = Math.round(z * 2) / 2; if (!d.due) { this.pu = [[x, z]]; return inizio ? this.prova() : this.poi(); }
+    if (inizio) { const v = this.pu.map(p => hypot(p[0] - x, p[1] - z)), i = v.findIndex(q => q < 7); this.im_ = i >= 0 ? i : this.pu.length < 2 ? this.pu.length : v[0] < v[1] ? 0 : 1; this.k.snd.clac(0, .5); } this.pu[this.im_] = [x, z]; if (this.pu.length > 1) this.calamita(); inizio ? this.prova() : this.poi();
+  }
+  poi() { this.pulisci(); this.segnali(); clearTimeout(this.tp); this.tp = setTimeout(() => { if (this.d) this.prova(); }, 130); }
+  segnali() { for (const [x, z] of this.pu) { const q = new T.Mesh(new T.ConeGeometry(1, 2.4, 4).rotateX(PI), this.mV); q.position.set(x, max(.6, this.G.cima(x, z)) + 3, z); this.gr.add(q); } }
+  // quasi dritta? allora dritta, come i mattoncini
+  calamita() { const i = this.im_, a = this.pu[1 - i], b = this.pu[i], dx = b[0] - a[0], dz = b[1] - a[1]; if (abs(dx) < 3.2 && abs(dz) > 8) b[0] = a[0]; else if (abs(dz) < 3.2 && abs(dx) > 8) b[1] = a[1]; else if (abs(abs(dx) - abs(dz)) < 3 && abs(dx) > 8) b[1] = a[1] + Math.sign(dz) * abs(dx); }
+  pulisci() { for (const q of [...this.gr.children]) { this.gr.remove(q); q.geometry.dispose(); if (q.userData.mm) q.material.dispose(); } }
+  piastre(L, m, f) { if (!L.length) return; const g = new T.PlaneGeometry(1, 1).rotateX(-PI / 2), q = new T.InstancedMesh(g, m, L.length), M = new T.Matrix4(); L.forEach((c, i) => { M.makeTranslation(c[0] + .5, f(c), c[1] + .5); q.setMatrixAt(i, M); }); q.frustumCulled = false; q.renderOrder = 6; this.gr.add(q); }
+  prova() {
+    this.pulisci(); const d = this.d, { G } = this; if (!this.pu.length) return this.testo(); const sce = this.st.sc?.[d.id]; this.pro = null; this.segnali();
+    if (d.id === 'mo_cascata') { const p = this.pro = CAS.progetta(G, { H, acquaA, haLotto }, floor(this.pu[0][0]), floor(this.pu[0][1]), sce); if (p.ok) this.piastre(p.acqua, this.mB, c => max(c[2], H(c[0], c[1])) * B + .3); return this.testo(p.ok ? '' : p.m); }
+    if (this.pu.length < 2) return this.testo(); if (d.id === 'mo_sen') { const p = this.pro = this.se.progetta(...this.pu, sce); if (p.cel) this.piastre(p.cel, p.ok ? this.mS : this.mR, c => max(c[2], H(c[0], c[1])) * B + .35); return this.testo(p.ok ? '' : p.m); }
+    const p = this.pro = IMP.progetta(G, d.id.slice(3), ...this.pu); if (p.ok) { const { F } = IMP.disegna(p, this.st.col?.[d.id], G), q = malla(F.geo(), { value: 1e6 }); q.material.transparent = true; q.material.opacity = .82; q.userData.mm = 1; q.position.set(p.a[0], .03, p.a[1]); q.rotation.y = p.q.ry; this.gr.add(q); } this.testo(p.ok ? '' : p.m);
+  }
+  via() { clearTimeout(this.tp); this.pulisci(); this.d = null; this.pro = null; this.pu = []; }
+  metti() {
+    clearTimeout(this.tp); if (this.pu.length && !this.pro) this.prova(); const p = this.pro, d = this.d, { G, k } = this; if (!p?.ok) { k.snd.no(); k.avviso(p?.m || (this.pu.length ? d.due || d.uno : d.uno)); return; } const q = G.costo(d); if (q > G.soldi && !G.libero) { k.snd.no(); k.avviso(k.manca(q - G.soldi)); return; }
+    const D = p.D, alb = [...(p.via || [])]; for (const c of D) { const o = G.chi.get(k2(c[0], c[1])); if (o && !o.mo && DEF[o.t].cat === 'natura' && DEF[o.t].tipo !== 'ed' && !alb.includes(o) && (c[5] !== undefined || d.id === 'mo_sen')) alb.push(o); } const pos = alb.map(o => G.ogg.indexOf(o)); G.soldi -= q; alb.forEach(o => G.leva(o)); if (D.length) G.applica(D, true); let L = null, r = null; if (d.id === 'mo_fun' || d.id === 'mo_seg') { L = this.st.i ||= []; r = { t: d.id.slice(3), a: p.a, b: p.b, c: this.st.col?.[d.id] ?? 0 }; } else if (d.id === 'mo_sen') { L = this.st.s ||= []; r = p.dato; } if (r) { r.pg = q; L.push(r); }
+    k.fai(() => { if (r) { const i = L.indexOf(r); if (i >= 0) L.splice(i, 1); } if (D.length) G.applica(D, false); alb.map((o, i) => [pos[i], o]).sort((a, b) => a[0] - b[0]).forEach(([i, o]) => { G.ogg.splice(i, 0, o); G.sporca(o); }); G.soldi += q; }); k.cambiato(); navigator.vibrate?.(12);
+    for (let i = 0; i < 12; i++) k.snd.clac(i * .05); k.snd.festa(); const c = p.a ? [(p.a[0] + p.b[0]) / 2, (p.a[1] + p.b[1]) / 2] : [p.cx, p.cz]; if (p.a) for (const e of [p.a, p.b]) { this.V.fx.polvere(e[0], alt(e[0], e[1]) + .4, e[1], 9); this.V.fx.festa(e[0], alt(e[0], e[1]) + 5, e[1], 40); } else this.V.fx.spruzzo(c[0], alt(c[0], c[1]) + 1, c[1], 24, 1.6); const di = p.a ? hypot(p.a[0] - p.b[0], p.a[1] - p.b[1]) * 1.5 + 40 : 70; k.chiudiCos(); k.vola(c[0], c[1], min(190, di), undefined, 1.3); k.avviso(r?.t === 'sen' && !this.se.m.get(r)?.rete ? 'Bello! Se parte da una strada, la gente ci sale' : d.fa); k.sporco();
+  }
+  tocco(x, y, sch) { if (this.k.C.d < 170 && this.be.tocca(x, y, sch)) return true; for (const p of this.V.P) if (!p.dentro) { const s = sch(p.x, p.y + 1.2, p.z); if (s[2] < 1 && hypot(s[0] - x, s[1] - y) < 26) return false; } const d = this.im.tocca(x, y, sch); if (!d) return false; this.scheda(d); return true; }
+  // ---- la scheda di una cosa già fatta ----
+  scheda(d) {
+    const { k, G } = this, { foglio, bott, el } = k; if (d.t === 'sen') return this.se.scheda(d); const o = this.im.m.get(d), fu = d.t === 'fun', I = this.st.i, D = DEF['mo_' + d.t]; if (!o) return; const su = Math.round((o.p.h1 - o.p.h0) * 3), riga = (a, b) => { const e = el('div', 'rg'); e.append(el('span', '', a), el('b', '', b)); return e; }, q = d.pg ?? G.listino(D), chi = this.gita.L.filter(e => e.p && (e.im === d)).map(e => e.p.nome);
+    foglio(D.n, bott(fu ? 'Sali a bordo' : 'Sali in seggiovia', () => { k.chiudi(); k.sali((fu ? 'mofun' : 'moseg') + I.indexOf(d)); }), bott('Un altro colore', () => { const c0 = d.c, k0 = this.st.col?.['mo_' + d.t]; d.c = ((d.c ?? 0) + 1) % COL.length; (this.st.col ||= {})['mo_' + d.t] = d.c; k.fai(() => { d.c = c0; this.st.col['mo_' + d.t] = k0; }); this.im.sincronizza(); k.snd.clac(0, .5); k.sporco(); }, 'bl'), riga('Lunga', Math.round(hypot(o.len, o.p.h1 - o.p.h0) * 3) + ' metri'), riga('Sale di', su + ' metri'), chi.length && riga('A bordo', chi.slice(0, 4).join(', ')), bott('Togli', () => { k.chiudi(); const i = I.indexOf(d); if (i < 0) return; I.splice(i, 1); G.soldi += q; k.fai(() => { I.splice(i, 0, d); G.soldi -= q; }); k.cambiato(); k.avviso(q ? `Tolta: +${k.fmt(q)} monete` : 'Tolta'); k.pillola(); k.sporco(); }, 'gr'));
+  }
+  passo(dt, ora, cam) { if (!(dt > 0)) return; this.t = (this.t || 0) + dt; this.im.passo(dt, this.t); this.gita.passo(dt, ora); this.se?.passo?.(dt, ora, cam); this.be?.passo(dt, ora, cam); this.gro?.passo(dt, cam); }
+}

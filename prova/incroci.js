@@ -1,0 +1,123 @@
+// Strade su due piani: una casella può avere una seconda strada, sopra o sotto la prima.
+// La prima sta in C.str con chiave "a,b", la seconda con chiave "a,b,1" e l = 1. Chi sta sopra lo dice solo il livello h.
+// Chi si muove resta sul suo piano perché le caselle vicine si cercano sempre partendo da quella dove si è (vic, vicL).
+import { B } from './motore.js'; import { CASA, H, acquaA, alt } from './mondo.js'; import { terreno, pendenza, quota } from './salite.js';
+export const LUCE = 4;                                   // livelli liberi tra i due piani: ci passano autobus e treno
+const DIR = [[0, -1, 1], [1, 0, 2], [0, 1, 4], [-1, 0, 8]], kk = (a, b, l) => l ? a + ',' + b + ',1' : a + ',' + b, giu = Math.floor, lim = (v, a, b) => Math.max(a, Math.min(b, v));
+// l'ultima strada toccata dal dito: si sceglie il piano che si vede
+export const DITO = { s: null };
+
+// ---- metodi che si aggiungono alla città ----
+export const piani = {
+  kS(s) { return s.l ? s.a + ',' + s.b + ',1' : s.a + ',' + s.b; },
+  pila(a, b) { const k = a + ',' + b, s = this.str.get(k), t = this.due ? this.str.get(k + ',1') : undefined; return s ? t ? [s, t] : [s] : t ? [t] : []; },
+  coppia(s) { return this.due ? this.str.get(kk(s.a, s.b, !s.l)) : undefined; },
+  sotto(s) { const q = this.coppia(s); return q && q.h < s.h ? q : undefined; },
+  sopra(s) { const q = this.coppia(s); return q && q.h > s.h ? q : undefined; },
+  // la casella accanto a cui si arriva davvero (stesso piano), oppure niente
+  vicL(s, x, z) { const k = (s.a + x) + ',' + (s.b + z), q = this.str.get(k); if (q && this.lega(s, q)) return q; if (!this.due) return undefined; const t = this.str.get(k + ',1'); return t && this.lega(s, t) ? t : undefined; },
+  vic(s, x, z) { const q = this.vicL(s, x, z); if (q) return q; const k = (s.a + x) + ',' + (s.b + z); return this.str.get(k) || (this.due ? this.str.get(k + ',1') : undefined); },
+  maschera(s) { let m = 0; for (const [x, z, b] of DIR) if (this.vicL(s, x, z)) m |= b; return m; },
+  conta2() { let n = 0; for (const s of this.str.values()) if (s.l) n++; this.due = n; },
+  // due mezzi su piani diversi non si vedono
+  altro(o, m) { return this.due ? Math.abs((o.yy ?? o.y) - (m.yy ?? m.y)) > 2.6 : false; },
+  // y = altezza di chi chiede: dà il piano su cui si trova. Senza y dà quello più basso
+  strA(x, z, y) { const k = giu(x / CASA) + ',' + giu(z / CASA), s = this.str.get(k), t = this.due ? this.str.get(k + ',1') : undefined; if (!s || !t) { const q = s || t; return q && y !== undefined && q.ponte && q.h > 5 && y < q.y - 2.6 && this.aria(q, x, z) ? undefined : q; } const su = s.h > t.h ? s : t, gi = su === s ? t : s; return y !== undefined && y > (su.y + gi.y) / 2 + (quota(su, x, z) + quota(gi, x, z)) / 2 ? su : gi; },
+  // sotto un ponte alto c'è terra ferma: a piedi si passa
+  aria(s, x, z) { const h = H(giu(x), giu(z)); return h > 0 && s.h - h > 2 && acquaA(giu(x), giu(z)) === undefined; },
+  // sul bordo di un ponte non si cade: chi è sul piano ci resta
+  suolo(x, z, y) { const r = this.suolo0(x, z, y); if (y !== undefined && y - r > .9) for (const [a, b] of [[.9, 0], [-.9, 0], [0, .9], [0, -.9], [.3, 0], [-.3, 0], [0, .3], [0, -.3]]) { const s = this.strA(x + a, z + b, y); if (s && (s.ponte ? y - r > 2 : a * a + b * b < .1)) { const h = s.y + .22 + quota(s, x + a, z + b); if (Math.abs(h - y) < 1.3) return h; } } return r; },
+  // a piedi sul ponte: dentro il parapetto
+  parapetto(s, x, z) { const m = this.maschera(s), a = s.a * CASA, b = s.b * CASA, e = s.ponte ? .66 : .2; return [lim(x, m & 8 ? -9e9 : a + e, m & 2 ? 9e9 : a + 6 - e), lim(z, m & 1 ? -9e9 : b + e, m & 4 ? 9e9 : b + 6 - e)]; },
+  // spostarsi di poco (scansarsi, avvicinarsi a un amico) senza uscire dal ponte
+  tiene(p, x, z) { const s = this.strA(p.x, p.z, p.y); if (!s || !(s.ponte ? s.h > 5 : s.pd)) return true; const [a, b] = this.parapetto(s, x, z); return Math.abs(a - x) + Math.abs(b - z) < .25; },
+  suolo0(x, z, y) { const s = this.strA(x, z, y); if (s) { const a = ((x % CASA) + CASA) % CASA, b = ((z % CASA) + CASA) % CASA, or = (a < 1 || a > 5) && (b < 1 || b > 5); return s.y + (or ? .22 : .12) + quota(s, x, z); } const w = acquaA(giu(x), giu(z)); return w !== undefined ? w * B - .42 : alt(x, z); },
+  cima(x, z, y) { const v = this.alto.get((giu(x) + 50000) * 100000 + giu(z) + 50000); return v !== undefined ? v : this.suolo(x, z, y); },
+  // il nodo di marciapiede più comodo: prima quelli alla stessa altezza di chi chiede
+  vicino(x, z, y) { let m = 1e9, r = -1; const a = giu(x / 24), b = giu(z / 24); if (y === undefined && !this.strA(x, z)) y = alt(x, z); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const k of this.gr.get((a + i) + ',' + (b + j)) || []) { const n = this.nodi[k]; let d = (n.x - x) ** 2 + (n.z - z) ** 2; if (d < m) { if (y === undefined) d += this.due && this.sotto(n.s) ? 6 : 0; else if (n.s.ponte && n.s.h > 4 || this.due && this.coppia(n.s)) { const e = Math.abs(n.y - y); if (e > 1.8) d += 500; } if (d < m) { m = d; r = k; } } } return r; },
+  // che sostegni ha questa casella di ponte: 1 niente, 2 pilone in mezzo, 3 e 4 telaio con le gambe fuori dalla strada di sotto
+  pilone(s, m) {
+    if (!this.due) return (s.a + s.b) % 2 === 0 ? 2 : 1; const so = q => this.sotto(q), lati = q => DIR.map(([x, z]) => this.vicL(q, x, z)).filter(Boolean);
+    if (so(s)) { const ew = (m & 10) && !(m & 5), D = ew ? [1, 0] : [0, 1]; let n = 1; for (const v of [1, -1]) for (let q = s, i = 0; i < 4; i++) { q = this.vicL(q, D[0] * v, D[1] * v); if (!q || !so(q)) break; n++; } return n > 3 && (s.a + s.b) % 2 === 0 ? ew ? 3 : 4 : 1; }
+    const spalla = q => q.ponte && !so(q) && lati(q).some(so); return spalla(s) ? 2 : lati(s).some(spalla) ? 1 : (s.a + s.b) % 2 === 0 ? 2 : 1;
+  },
+};
+
+// ---- il dito tocca la strada che si vede: punto del raggio dentro un piano alzato ----
+export function toccaPiano(C, X, Y, Z) { for (const s of C.pila(giu(X / CASA), giu(Z / CASA))) { if (s.tu) continue; const y = s.y + quota(s, X, Z) + .2; if (Y <= y && Y > y - (s.ponte ? 1.5 : .5)) { DITO.s = s; return [X, Z]; } } return null; }
+
+// ---- disegnare: memoria esatta di com'era ogni casella toccata ----
+function ricorda(C, T, a, b) { T.or ||= new Map(); for (const l of [0, 1]) { const k = kk(a, b, l); if (!T.or.has(k)) { const s = C.str.get(k); T.or.set(k, s ? { s, c: { ...s } } : null); } } }
+function rimetti(C, T, k) { const v = T.or.get(k); if (!v) return C.str.delete(k); for (const q in v.s) if (!(q in v.c)) delete v.s[q]; Object.assign(v.s, v.c); C.str.set(k, v.s); if (v.s.l) C.due = C.due || 1; }
+export function disfa(C, T) { if (!T.or) return; for (const k of T.or.keys()) { rimetti(C, T, k); const [a, b] = k.split(',').map(Number); C.sporcaStr(a, b); } C.conta2(); }
+export function cambiata(C, T) { for (const [k, v] of T.or || []) { const s = C.str.get(k); if (!s !== !v) return 1; if (s && (s.t !== v.c.t || s.h !== v.c.h || !s.ponte !== !v.c.ponte || !s.tu !== !v.c.tu)) return 1; } return 0; }
+// quale strada c'è già in questa casella (per togliere: quella toccata, poi sempre quella dello stesso piano)
+export function gia(C, T, a, b, t) {
+  const L = C.pila(a, b), d = DITO.s; if (t !== null) return L[0]; if (!L.length) return undefined; let s; if (d && d.a === a && d.b === b && L.includes(d)) s = d; else if (T.hh !== undefined) { s = L.length > 1 && Math.abs(L[1].h - T.hh) < Math.abs(L[0].h - T.hh) ? L[1] : L[0]; } else s = L.length > 1 && L[1].h > L[0].h ? L[1] : L[0]; if (T.hh !== undefined && s.ponte && s.h - T.hh > 2) return undefined; return s;
+}
+// una casella del tratto. Dà 1 se è stata posata o tolta adesso
+export function passo(C, T, a, b, t) {
+  ricorda(C, T, a, b); if (t === null) { const s = gia(C, T, a, b, null); if (!s) return 0; T.hh = s.h; T.py = C.pila(a, b).length > 1 || s.ponte ? s.y + .2 : T.py !== undefined ? s.y + .2 : undefined; return C.mettiStr(a, b, null, 0, 1, s.l); }
+  T.t = t; if (!T.v.length) { const d = DITO.s; T.s0 = d && d.a === a && d.b === b ? d : null; if (T.s0?.ponte && T.s0.h > 4) T.py = T.s0.y + .2; } const j = T.v.findIndex(v => v.a === a && v.b === b); if (j >= 0) { T.v.push({ a, b, nu: false, dup: j }); return 0; }
+  if (C.pila(a, b).length) { T.v.push({ a, b, nu: false }); T.mod = 1; return 0; } const r = C.mettiStr(a, b, t, 0, 1); if (C.str.has(kk(a, b))) T.v.push({ a, b, nu: true }); return r;
+}
+
+// ---- i livelli lungo il tratto disegnato ----
+// T.v = caselle in ordine {a, b, nu nuova, dup già nel tratto}; T.T = terreno cambiato; T.or = caselle com'erano
+export function traccia(C, T) {
+  const MO = T.modo || 'auto', fer = T.t === 'fer', stesso = q => (q.t === 'fer') === fer; while (T.T?.length) C.applica(T.T.pop(), false); T.T = []; T.msg = ''; T.ponti = 0;
+  const V = T.v, n = V.length; for (const v of V) if (!v.nu && v.dup === undefined) for (const l of [0, 1]) rimetti(C, T, kk(v.a, v.b, l)); C.conta2();
+  const S = V.map(v => v.nu ? C.str.get(kk(v.a, v.b)) : null), E = V.map(v => v.nu || v.dup !== undefined ? [] : C.pila(v.a, v.b)); if (V.some((v, i) => v.nu && !S[i])) return;
+  // i pezzi del tratto dove c'è già una strada
+  const R = []; for (let i = 0; i < n; i++) if (E[i].length) { let j = i; while (j + 1 < n && E[j + 1].length) j++; R.push({ i, j, l: j - i + 1, cro: j - i < 3 && i > 0 && j < n - 1 && V[i - 1].nu && V[j + 1].nu }); i = j; }
+  const th = V.map((v, i) => v.dup !== undefined ? T.hp?.[v.dup] ?? 3 : v.nu ? terreno(v.a, v.b) : E[i].find(q => !q.ponte && !q.tu)?.h ?? (R.find(r => r.i <= i && r.j >= i).cro ? terreno(v.a, v.b) : E[i][0].h)), W = 4, op = new Array(n).fill(-99);
+  for (let s = 1 - W; s < n; s++) { let m = 99; for (let k = Math.max(0, s); k < Math.min(n, s + W); k++) m = Math.min(m, th[k] ?? 3); for (let k = Math.max(0, s); k < Math.min(n, s + W); k++) op[k] = Math.max(op[k], m); }
+  const G = op.map((_, i) => { let m = -99; for (let j = 0; j < n; j++) m = Math.max(m, op[j] - Math.abs(i - j)); return m; });
+  // vincoli: in quel punto l'altezza sta tra lo e hi; più lontano cambia di uno per casella
+  const K = [], banda = i => { let lo = -99, hi = 99; for (const k of K) { const d = Math.abs(i - k.i); lo = Math.max(lo, k.lo - d); hi = Math.min(hi, k.hi + d); } return [lo, hi]; }, puo = L => L.every(k => { const [lo, hi] = banda(k.i); return Math.max(lo, k.lo) <= Math.min(hi, k.hi); }), fis = (i, h) => K.push({ i, lo: h, hi: h });
+  const M = new Array(n).fill(null), scegli = (i, h) => { M[i] = { k: 'usa', q: E[i].reduce((a, b) => Math.abs(b.h - h) < Math.abs(a.h - h) ? b : a) }; return M[i].q; };
+  const dopo = [], lungo = r => { let p = null; for (let i = r.i; i <= r.j; i++) { const q = p && C.vicL(p, V[i].a - V[i - 1].a, V[i].b - V[i - 1].b) || (i === 0 && E[0].includes(T.s0) && T.s0) || scegli(i, p ? p.h : Math.min(...E[i].map(s => s.h))); p = q; if (!stesso(q) && r.l < 4 && n > r.l) { M[i] = { k: 'salta' }; continue; } M[i] = { k: 'usa', q }; fis(i, q.h); } const u = p; if (u && M[r.j].k === 'usa') dopo.push([r.j, u.h]); if (p && M[r.i].k === 'usa') dopo.push([r.i, E[r.i].includes(M[r.i].q) ? M[r.i].q.h : p.h]); };
+  V.forEach((v, i) => { if (v.dup !== undefined) fis(i, th[i]); }); if (R[0]?.i === 0) lungo(R[0]);
+  const vicino = (i, d) => { if (!V[i].nu) return; const in_ = new Set(V.map(v => v.a + ',' + v.b)); let b = null; for (const [x, z] of DIR) for (const q of C.pila(V[i].a + x, V[i].b + z)) { if (in_.has(q.a + ',' + q.b) || !stesso(q)) continue; if (Math.abs(q.h - (th[i] ?? 3)) >= LUCE && DIR.filter(([x, z]) => C.vicL(q, x, z)).length > 1) continue; if (!b) b = q; } if (!b) return; const o = V[i - d], dr = !o || b.a - V[i].a === V[i].a - o.a && b.b - V[i].b === V[i].b - o.b; fis(dr ? i + d : i, b.h); }; vicino(0, -1); if (n > 1 && MO !== 'sale' && MO !== 'scende' && MO !== 'dritta') vicino(n - 1, 1);
+  if (MO === 'terra' || MO === 'dritta' || MO === 'sale' || MO === 'scende') { const s0 = K.find(k => k.i === -1)?.lo ?? K.find(k => k.i === 0)?.lo ?? th[0] ?? 3; for (let i = 0; i < n; i++) G[i] = MO === 'dritta' ? s0 : MO === 'sale' ? s0 + i + 1 : MO === 'scende' ? s0 - i - 1 : th[i] ?? 3; }
+  // tra due cavalcavia vicini si resta in quota: niente montagne russe
+  const piano = () => { const L = K.filter(k => k.su).sort((a, b) => a.i - b.i); for (let k = 1; k < L.length; k++) { const a = L[k - 1], b = L[k]; if (b.i - a.i > 1 && b.i - a.i < 9) { const N = []; for (let i = a.i + 1; i < b.i; i++) N.push({ i, lo: Math.min(a.lo, b.lo), hi: 99 }); if (puo(N)) K.push(...N); } } };
+  // curve e incroci stanno in piano: due di fila hanno la stessa altezza, la salita la fanno le caselle dritte
+  const qui = new Map(V.map((v, i) => [v.a + ',' + v.b, i])), tocca = i => DIR.some(([x, z]) => { const j = qui.get((V[i].a + x) + ',' + (V[i].b + z)); return j !== undefined && Math.abs(j - i) > 1; }), gomito = i => E[i].length || tocca(i) || i > 0 && i < n - 1 && (V[i].a - V[i - 1].a !== V[i + 1].a - V[i].a || V[i].b - V[i - 1].b !== V[i + 1].b - V[i].b), pari2 = (i, h) => { for (const j of [i - 1, i + 1]) if (j >= 0 && j < n && !E[j].length && gomito(j)) { const L = [{ i: j, lo: h, hi: h }]; if (puo(L)) K.push(...L); } };
+  const risolvi = () => { const h = []; let pr = null; for (let i = 0; i < n; i++) { let [lo, hi] = banda(i); if (pr !== null) { lo = Math.max(lo, pr - 1); hi = Math.min(hi, pr + 1); if (lo <= pr && hi >= pr && gomito(i) && gomito(i - 1)) lo = hi = pr; } h[i] = Math.max(2, lo > hi ? pr ?? lo : lim(G[i], lo, hi)); pr = h[i]; } return h; };
+  for (const [i, h] of dopo.splice(0)) pari2(i, h);
+  for (const r of R) {
+    if (r.i === 0) continue; const h = risolvi(), I = []; for (let i = r.i; i <= r.j; i++) I.push(i); const Q = I.flatMap(i => E[i]), una = I.every(i => E[i].length === 1), pari = Q.every(stesso), to = Math.max(...Q.map(q => q.h)), ba = Math.min(...Q.map(q => q.h));
+    const su = (d = 1) => I.length && Array.from({ length: r.l + 2 * d }, (_, k) => ({ i: r.i - d + k, lo: to + LUCE, hi: 99, su: 1 })).filter(k => k.i >= 0 && k.i < n), gi = () => I.map(i => ({ i, lo: -99, hi: ba - LUCE })), fai = (L, k) => { K.push(...L); for (const i of I) M[i] = { k, q: E[i][0] }; };
+    if (una && I.every(i => h[i] - to >= LUCE)) { const L = su(); fai(r.cro && puo(L) ? L : su(0), 'su'); continue; }
+    if (una && I.every(i => ba - h[i] >= LUCE)) { fai(gi(), 'giu'); continue; }
+    if (!r.cro && r.j < n - 1 || r.l > 3) { lungo(r); continue; }
+    const eq = () => { const L = I.map(i => { const q = scegli(i, h[i]); return { i, lo: q.h, hi: q.h }; }); return L; };
+    if (r.cro && una && (MO === 'sopra' || !pari && (MO === 'auto' || MO === 'dritta'))) { const L = su(); if (puo(L)) { fai(L, 'su'); T.ponti++; continue; } T.msg = 'Per passare sopra servono 5 caselle prima'; }
+    if (una && r.cro && (MO === 'auto' || MO === 'terra') && I.every(i => E[i][0].ponte && E[i][0].h - h[i] >= 2)) { for (const i of I) M[i] = { k: 'salta' }; T.msg = 'Qui il ponte è basso: passa dove è più alto'; continue; }
+    if (!pari) { for (const i of I) M[i] = { k: 'salta' }; if (r.cro && !una) T.msg = 'Qui ci sono già due strade'; else T.msg ||= r.cro ? 'Per passare sopra scegli Ponte' : ''; continue; }
+    const L = eq(); if (puo(L)) { K.push(...L); for (const k of L) pari2(k.i, k.lo); continue; } if (una && r.cro && puo(su(0))) { fai(su(0), 'su'); continue; } if (una && r.cro && puo(gi())) { fai(gi(), 'giu'); continue; } if (una) { const d = h[r.i] - E[r.i][0].h; if (Math.abs(d) >= LUCE) { for (const i of I) M[i] = { k: d > 0 ? 'su' : 'giu', q: E[i][0] }; continue; } } K.push(...L);
+  }
+  for (const [i, h] of dopo) pari2(i, h); piano(); const h = risolvi(); T.hp = h.slice(); for (let i = 0; i < n; i++) if (M[i] && (M[i].k === 'su' || M[i].k === 'giu') && E[i].some(q => Math.abs(h[i] - q.h) < LUCE)) M[i] = stesso(M[i].q) ? { k: 'usa', q: M[i].q } : { k: 'salta' }; // la linea del tram finisce prima dell'incrocio; se dall'altra parte ci sono già i binari, lo attraversa
+  const capo = (q, i) => { const v = V[i ? i - 1 : 1]; return q.t !== 'fer' && DIR.filter(([x, z]) => C.vicL(q, x, z) && (q.a + x !== v.a || q.b + z !== v.b)).length > 1 && !DIR.some(([x, z]) => C.vicL(q, x, z)?.t === 'tra' && (q.a + x !== v.a || q.b + z !== v.b)); };
+  let co = 0; const TO = new Set(), nuove = new Set();
+  for (let i = 0; i < n; i++) {
+    const v = V[i], e = M[i]; if (v.dup !== undefined || e?.k === 'salta') continue; if (e?.k === 'usa') { if (e.q.t !== T.t && !(n > 3 && !E[i - 1]?.length && !E[i + 1]?.length && (e.q.t === 'tra' || T.t === 'tra' && (i === 0 || i === n - 1) && capo(e.q, i)))) { C.mettiStr(v.a, v.b, T.t, 1, 1, e.q.l); co++; } S[i] = C.str.get(C.kS(e.q)); TO.add(S[i]); continue; }
+    if (e) { const l = C.str.has(kk(v.a, v.b)) ? 1 : 0; C.mettiStr(v.a, v.b, T.t, 1, 1, l); S[i] = C.str.get(kk(v.a, v.b, l)); if (l) C.due = C.due || 1; co++; } const s = S[i], t = e && e.k !== 'giu' ? th[i] : e ? terreno(v.a, v.b) : th[i]; s.h = h[i]; s.y = h[i] * B; s.tu = 0; s.ponte = false; s.dep = 0; TO.add(s); nuove.add(s);
+    if (e?.k === 'su' && !e.q.tu) { s.ponte = true; s.dep = h[i] - e.q.h; continue; }
+    if (t === null) { s.ponte = true; s.dep = 4; } else if (MO !== 'terra' && t - h[i] >= 5) s.tu = 1; else if (h[i] - t >= (MO === 'terra' ? 9 : 3)) { s.ponte = true; s.dep = h[i] - t + 1; } else for (let x = 0; x < CASA && !s.ponte; x++) for (let z = 0; z < CASA; z++) { const X = s.a * CASA + x, Z = s.b * CASA + z; if (acquaA(X, Z) !== undefined || H(X, Z) < 1) { s.ponte = true; s.dep = 4; break; } }
+    if (e?.k === 'giu' && !s.tu && !e.q.tu) { e.q.ponte = true; e.q.dep = e.q.h - h[i]; TO.add(e.q); }
+  }
+  // le monete delle caselle dove c'era già qualcosa
+  if (T.co) { const d = Math.min(C.soldi, co * T.co - (T.cx || 0)); C.soldi -= d; T.sp += d; T.cx = (T.cx || 0) + d; }
+  for (const s of [...TO]) for (const [x, z] of DIR) for (const q of C.pila(s.a + x, s.b + z)) TO.add(q);
+  for (const s of TO) { s.pd = pendenza(C, s); C.sporcaStr(s.a, s.b); } for (const s of TO) { const g = C.sotto(s); if (s.tu || g && !g.tu) continue; const L = s.h + giu(Math.min(0, s.pd?.[1] ?? 0, s.pd?.[2] ?? 0) - 1e-6 + (s.pd ? 0 : 1e-6)), D = []; for (let x = 0; x < CASA; x++) for (let z = 0; z < CASA; z++) { const X = s.a * CASA + x, Z = s.b * CASA + z, q = H(X, Z); if (q < 1 || acquaA(X, Z) !== undefined) continue; if (s.ponte ? q > L : q !== L) D.push([X, Z, q, undefined, L, undefined]); } if (D.length) { C.applica(D, true); T.T.push(D); } }
+  for (const v of V) C.sporcaStr(v.a, v.b);
+}
+
+// ---- alla fine del tratto: se la strada è rimasta in aria dopo il ponte e davanti è libero, scende da sola ----
+export function scendi(C, T, pennello) {
+  const V = T.v, n = V?.length; if (!n || n < 2 || !T.ponti || !T.hp || !V[n - 1].nu) return; const u = V[n - 1], dx = u.a - V[n - 2].a, dz = u.b - V[n - 2].b, h = T.hp[n - 1], t0 = terreno(u.a, u.b); if (Math.abs(dx) + Math.abs(dz) !== 1 || t0 === null || h <= t0) return;
+  let N = 0; for (let k = 1; k < 9; k++) { const a = u.a + dx * k, b = u.b + dz * k, L = C.pila(a, b), t = terreno(a, b); if (L.length) { const q = L.find(q => (q.t === 'fer') === (T.t === 'fer') && h - k <= q.h && !q.ponte); if (q) N = k; break; } if (t === null || !C.puoStr(a, b, T.t, 0, 1).ok) break; if (h - k <= t) { N = k; break; } }
+  if (N) for (let k = 1; k <= N; k++) { const d = DITO.s; DITO.s = null; pennello((u.a + dx * k) * CASA + 3, (u.b + dz * k) * CASA + 3); DITO.s = d; } else T.msg ||= 'Continua la strada per farla scendere';
+}

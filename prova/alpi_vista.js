@@ -1,0 +1,42 @@
+// L'anteprima: la terra come sarà, disegnata al posto di quella vera finché non si dice di sì. Niente è cambiato davvero.
+import * as T from 'three';
+import { B, lin, caso } from './motore.js';
+import { PEZ, H, suoloDi, coloreCella, acquaA } from './mondo.js';
+import { tinta } from './alpi_colore.js'; import { macchia } from './prato.js'; import { sassi, maglia } from './alpi_muri.js';
+const { floor, abs, max, min } = Math, ROC = [0x969086, 0x857F78, 0xA9A398].map(c => lin(c)), TER = lin(0x8A6038), LU = lin(0xFFE27A), memo = new Map(), rgb = c => { let v = memo.get(c); if (!v) { if (memo.size > 4000) memo.clear(); memo.set(c, v = lin(c)); } return v; };
+let P = new Float32Array(1 << 19), N = new Float32Array(1 << 19), C = new Float32Array(1 << 19), I = null; const cresce = n => { while (P.length < n) for (const [k, a] of [['P', P], ['N', N], ['C', C]]) { const b = new Float32Array(a.length * 2); b.set(a); if (k === 'P') P = b; else if (k === 'N') N = b; else C = b; } };
+// campi = terra cambiata, il più nuovo per ultimo. segno: 1 accende le caselle che cambiano
+export function terra(campi, segno = 1, cornice = 0) {
+  let n = 0; const fatti = new Set(), V = (x, y, z, a, b, c, k, o) => { P[n] = x; P[n + 1] = y; P[n + 2] = z; N[n] = a; N[n + 1] = b; N[n + 2] = c; C[n] = k.r * o; C[n + 1] = k.g * o; C[n + 2] = k.b * o; n += 3; };
+  for (let q = campi.length - 1; q >= 0; q--) { const c = campi[q], { d } = c, primo = q === 0; for (let a = 0; a < c.na; a++) for (let b = 0; b < c.nb; b++) { const ch = (c.a0 + a) + ',' + (c.b0 + b); if (fatti.has(ch)) continue; const ia = a * PEZ, ib = b * PEZ; let cam = 0; for (let i = ia; i < ia + PEZ && !cam; i++) for (let j = ib; j < ib + PEZ; j++) if (c.n[i * d + j] !== c.o[i * d + j]) { cam = 1; break; } if (!cam && !c.tutto && !c.forza?.has(ch)) continue; fatti.add(ch); cresce(n + PEZ * PEZ * 12 * 14);
+    for (let i = ia; i < ia + PEZ; i++) for (let j = ib; j < ib + PEZ; j++) { const k = i * d + j, h = c.n[k]; if (h < 1) continue; if (n + 1500 > P.length) cresce(n + 65536); const bo = i < 1 || j < 1 || i > c.w - 2 || j > d - 2, x = c.x0 + i, z = c.z0 + j, g = (p, r) => bo ? c.alt(x + p, z + r) : c.n[k + p * d + r], e = g(1, 0), w = g(-1, 0), s = g(0, 1), t = g(0, -1), pe = max(abs(e - h), abs(w - h), abs(s - h), abs(t - h)), bi = suoloDi(x, z), mod = h !== (primo ? c.o[k] : H(x, z)); let kl;
+      if (c.t[k] === 2) kl = rgb(0xCDB98A); else if ((bi === 'prato' || bi === 'fiori') && h > 4) kl = rgb(tinta(x, z, h, pe)); else kl = rgb(macchia(coloreCella(x, z, h, bi), x, z, h, bi));
+      if (segno && mod) { const bd = segno * ((e === c_o(c, k, d, 1, 0, bo) || w === c_o(c, k, d, -1, 0, bo) || s === c_o(c, k, d, 0, 1, bo) || t === c_o(c, k, d, 0, -1, bo)) && bordo(c, k, d, bo) && !c.pS?.[k] ? .75 : .1); kl = { r: kl.r + (LU.r - kl.r) * bd, g: kl.g + (LU.g - kl.g) * bd, b: kl.b + (LU.b - kl.b) * bd }; }
+      const y = h * B, nn = g(-1, -1) > h, np = g(-1, 1) > h, pp = g(1, 1) > h, pn = g(1, -1) > h, W = w > h, E = e > h, S = s > h, U = t > h, ao = (a, b, c) => 1 - (a && b ? 3 : a + b + c) * .17;
+      V(x, y, z, 0, 1, 0, kl, ao(W, U, nn)); V(x, y, z + 1, 0, 1, 0, kl, ao(W, S, np)); V(x + 1, y, z + 1, 0, 1, 0, kl, ao(E, S, pp)); V(x + 1, y, z, 0, 1, 0, kl, ao(E, U, pn));
+      for (let f = 0; f < 4; f++) { const q2 = f === 0 ? e : f === 1 ? w : f === 2 ? s : t; if (q2 >= h) continue; const dx = f === 0 ? 1 : f === 1 ? -1 : 0, dz = f === 2 ? 1 : f === 3 ? -1 : 0, x0 = f === 0 ? x + 1 : f === 1 ? x : f === 2 ? x : x + 1, z0 = f === 0 ? z + 1 : f === 1 ? z : f === 2 ? z + 1 : z, x1 = f === 0 ? x + 1 : f === 1 ? x : f === 2 ? x + 1 : x, z1 = f === 0 ? z : f === 1 ? z + 1 : f === 2 ? z + 1 : z, ba = q2 < 1 ? -2 : q2, su = h - 1; cresce(n + 24 * (h - ba) + 24);
+        V(x0, su * B, z0, dx, 0, dz, kl, .86); V(x1, su * B, z1, dx, 0, dz, kl, .86); V(x1, y, z1, dx, 0, dz, kl, .97); V(x0, y, z0, dx, 0, dz, kl, .97); if (su > ba) { const kk = h > 3 ? ROC[floor(caso(floor((x + z + h) / 4), h) * 3)] : TER; V(x0, ba * B, z0, dx, 0, dz, kk, .68); V(x1, ba * B, z1, dx, 0, dz, kk, .68); V(x1, su * B, z1, dx, 0, dz, kk, .95); V(x0, su * B, z0, dx, 0, dz, kk, .95); } } } } }
+  if (cornice && campi[0]) { /* le miniature hanno uno zoccolo di terra */ }
+  const nq = n / 12; if (!nq) return null; if (!I || I.length < nq * 6) { I = new Uint32Array(Math.ceil(nq * 1.5) * 6); for (let i = 0, b = 0; i < I.length; i += 6, b += 4) { I[i] = b; I[i + 1] = b + 1; I[i + 2] = b + 2; I[i + 3] = b; I[i + 4] = b + 2; I[i + 5] = b + 3; } }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P.slice(0, n), 3)); g.setAttribute('normal', new T.BufferAttribute(N.slice(0, n), 3)); g.setAttribute('color', new T.BufferAttribute(C.slice(0, n), 3)); g.setIndex(new T.BufferAttribute(I.slice(0, nq * 6), 1)); g.userData.pezzi = fatti; return g;
+}
+const c_o = (c, k, d, a, b, bo) => { if (bo) return -99; return c.o[k + a * d + b]; }, bordo = (c, k, d, bo) => !bo && (c.n[k + d] === c.o[k + d] || c.n[k - d] === c.o[k - d] || c.n[k + 1] === c.o[k + 1] || c.n[k - 1] === c.o[k - 1]);
+export class Vista {
+  constructor(G, sc) { this.G = G; this.sc = sc; this.gr = new T.Group(); sc.add(this.gr); const t = G.terra, v0 = t.vedi, me = this; t.vedi = function (...a) { v0.apply(this, a); me.nascondi(); }; this.pez = new Set(); this.alb = new Map(); }
+  nascondi() { for (const k of this.pez) { const o = this.G.terra.m.get(k); if (!o) continue; if (o.q) o.q.visible = false; if (o.s) o.s.visible = false; } }
+  svuota() { for (const q of [...this.gr.children]) { this.gr.remove(q); if (q.isInstancedMesh && q.userData.mu) q.dispose(); else q.traverse(e => { e.geometry?.dispose(); if (e.material && e.material !== this.G.terra.mt && !e.userData.cond) e.material.dispose(); }); } }
+  mostra(campi, { muri, extra, togli } = {}) {
+    this.svuota(); const g = terra(campi), pr = this.pez; this.pez = g ? g.userData.pezzi : new Set(); for (const k of pr) if (!this.pez.has(k)) this.mostraVero(k); if (g) { const q = new T.Mesh(g, this.G.terra.mt); q.castShadow = q.receiveShadow = true; q.frustumCulled = false; this.gr.add(q); }
+    if (muri) { const L = []; for (const c of campi) if (c.pia?.length || c.segni) { const S = c.segni || new Set(c.pia); L.push(...sassi(c.x0 + 1, c.z0 + 1, c.x0 + c.w - 1, c.z0 + c.d - 1, (x, z) => { for (let q = campi.length - 1; q >= 0; q--) { const i = campi[q].i(x, z); if (i >= 0) return campi[q].n[i]; } return H(x, z); }, (x, z) => { const i = c.i(x, z); return i < 0 ? 0 : S.has(i) ? c.mk || 3 : c.t[i] === 2 || c.t[i] === 3 ? -1 : 0; })); } if (L.length) { const q = maglia(L); q.userData.mu = 1; this.gr.add(q); } }
+    if (extra) this.gr.add(extra); this.alberi(campi, togli); this.nascondi();
+  }
+  mostraVero(k) { const o = this.G.terra.m.get(k); if (o?.q) o.q.visible = true; }
+  // gli alberi salgono insieme al monte
+  alberi(campi, togli) { const { G } = this, T_ = new Set(), vis = new Set(); if (campi.length) for (const o of G.ogg) { if (!this.nat(o)) continue; let y; for (let q = campi.length - 1; q >= 0 && y === undefined; q--) { const c = campi[q]; if (c.i(o.x, o.z) < 0) continue; let m = -9, cam = 0; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const i = c.i(o.x + a, o.z + b); if (i >= 0) { m = max(m, c.n[i]); if (c.n[i] !== c.o[i]) cam = 1; } } if (cam || q) y = m * B; } const via = togli?.has(o); if (y === undefined && !via) continue; vis.add(o); if (!this.alb.has(o)) this.alb.set(o, [o.y, o.via]); const v = via ? true : this.alb.get(o)[1]; if (y !== undefined && abs(y - o.y) > .01 || v !== o.via) { if (y !== undefined) o.y = y; o.via = v; T_.add(o.t); } } for (const [o, v] of this.alb) if (!vis.has(o)) { [o.y, o.via] = v; this.alb.delete(o); T_.add(o.t); } for (const t of T_) G.folla(t); }
+  nat(o) { return this.ty ||= 0, this.fo ||= new Map(), (this.fo.get(o.t) ?? this.fo.set(o.t, this.eFolla(o.t)).get(o.t)); }
+  // fine: tieni = la terra vera sta per essere rifatta, l'anteprima resta finché i pezzi non sono pronti
+  via() { this.coda = null; this.svuota(); for (const k of this.pez) this.mostraVero(k); this.pez = new Set(); const T_ = new Set(); for (const [o, v] of this.alb) { [o.y, o.via] = v; T_.add(o.t); } this.alb.clear(); for (const t of T_) this.G.folla(t); }
+}
+void min; void acquaA;
+// la cosa è fatta: gli alberi restano dove sono arrivati
+Vista.prototype.tieni = function () { for (const [o, v] of this.alb) o.via = v[1]; this.alb.clear(); };

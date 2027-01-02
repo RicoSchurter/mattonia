@@ -1,4 +1,5 @@
 // Il Comune: chi lavora, chi cerca, chi studia, cosa entra e cosa esce. Poche cose, sempre chiare. Non si va mai sotto zero.
+import { premioZone } from './zone.js';
 import { DEF, CAT } from './dati.js';
 const q1 = v => Math.max(0, Math.min(1, v));
 // lavori per cui serve aver studiato
@@ -12,7 +13,7 @@ export function societa(C) {
   C._soV = C.ver; C._soI = C._imp; return C._so = { cura, cassa, urc, prof, ab, bimbi, anziani, adulti, posti, occ, lav, disoc, lib, banchi, iq, dipl, giov, app, bott, pq, oq, serv, apre };
 }
 // entrate e uscite al minuto
-export function conti(C) { const s = societa(C); let att = 0; for (const o of C.ogg) att += C.resa(o); const tasse = Math.round(Math.min(s.lav * 1.5 + s.app + s.anziani * .5, 14 + Math.sqrt(s.lav + s.app) * 2)), tot = 12 + att + tasse, contr = s.lav, a0 = s.cassa ? Math.max(0, s.disoc * 3 - contr) : 0, b0 = s.serv, k = Math.min(1, tot * .45 / Math.max(1, a0 + b0)), aiuti = Math.round(a0 * k), servizi = Math.round(b0 * k); return { contr, ind: s.cassa ? s.disoc * 3 : 0, base: 12, att, tasse, aiuti, servizi, entra: tot, esce: aiuti + servizi, netto: tot - aiuti - servizi }; }
+export function conti(C) { const s = societa(C); let att = 0; for (const o of C.ogg) att += C.resa(o); att = Math.round(att * (1 + premioZone(C))); const tasse = Math.round(Math.min(s.lav * 1.5 + s.app + s.anziani * .5, 14 + Math.sqrt(s.lav + s.app) * 2)), tot = 12 + att + tasse, contr = s.lav, a0 = s.cassa ? Math.max(0, s.disoc * 3 - contr) : 0, b0 = s.serv, k = Math.min(1, tot * .45 / Math.max(1, a0 + b0)), aiuti = Math.round(a0 * k), servizi = Math.round(b0 * k); return { contr, ind: s.cassa ? s.disoc * 3 : 0, base: 12, att, tasse, aiuti, servizi, entra: tot, esce: aiuti + servizi, netto: tot - aiuti - servizi }; }
 // chi può cominciare a lavorare adesso: la stessa regola ovunque
 export const cercaLavoro = p => !p.lav && !p.cura && !p.morto && p.eta === 'adulto';
 // qualcuno trova lavoro da solo: una persona alla volta
@@ -47,5 +48,5 @@ export function righe(C) {
 
 // come stanno i gruppi: ognuno guarda le cose che contano per lui
 const GR = [['Bambini', s => s.bimbi, { gioco: 1.3, istruzione: 1, natura: .6 }], ['Giovani', s => s.giov, { sport: 1.1, svago: 1, istruzione: .7 }], ['Famiglie', s => s.cura + s.adulti, { casa: 1, cibo: 1.2, sicurezza: .8, salute: .9, natura: .5 }], ['Chi lavora', s => s.lav, { lavoro: 1, trasporti: .9, energia: .9, svago: .6 }], ['Anziani', s => s.anziani, { salute: 1, panche: .9, natura: .9 }]];
-const DICE = { gioco: 'Manca un posto per giocare', istruzione: 'Manca la scuola', natura: 'Serve più verde', sport: 'Vorrebbero fare sport', svago: 'La sera si annoiano', casa: 'Serve una casa', cibo: 'Mancano negozi dove mangiare', sicurezza: 'Vorrebbero più sicurezza', salute: 'Manca un medico vicino', lavoro: 'In tanti cercano lavoro', trasporti: 'Ci si muove a fatica', energia: 'La corrente non basta', panche: 'Manca una panchina dove sedersi' };
+const DICE = { gioco: 'Manca un posto per giocare', istruzione: 'Manca la scuola', natura: 'Serve più verde', sport: 'Vorrebbero fare sport', svago: 'La sera si annoiano', casa: 'Serve una casa', cibo: 'Mancano negozi dove mangiare', sicurezza: 'Vorrebbero più sicurezza', salute: 'Manca un medico', lavoro: 'In tanti cercano lavoro', trasporti: 'Ci si muove a fatica', energia: 'La corrente non basta', panche: 'Manca una panchina dove sedersi' };
 export function gruppiUm(C) { const s = societa(C), B = new Map(C.umore().v.map(([k, v]) => [k, v])); return GR.map(([n, f, W]) => { const q = f(s); let a = 0, b = 0, pk = null, pv = .8; for (const k in W) if (B.has(k)) { const v = B.get(k); a += v * W[k]; b += W[k]; if (v < pv) { pv = v; pk = k; } } return { n, q, v: b ? a / b : 1, t: pk ? DICE[pk] : 'Stanno benissimo' }; }).filter(g => g.q > 0); }

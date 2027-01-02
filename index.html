@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Mattonia</title>
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icona-180.png"><link rel="icon" href="icona-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0e5c8c"><meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icona-180.png"><link rel="icon" href="icona-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0e5c8c"><meta name="robots" content="noindex"><meta property="og:title" content="Mattonia"><meta property="og:description" content="Costruisci la tua isola di mattoncini"><meta property="og:type" content="website"><meta property="og:url" content="https://ricoschurter.github.io/mattonia/"><meta property="og:image" content="https://ricoschurter.github.io/mattonia/anteprima.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <style>
 @font-face{font-family:Fredoka;src:url(fredoka.woff2) format("woff2");font-weight:300 700;font-display:swap}
 :root{--ink:#17243a;--gr:#47566e;--rosso:#c7202a;--giallo:#f6be1e;--blu:#1b62b8;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
@@ -81,6 +81,6 @@ const b=(t,f)=>{const e=document.createElement('button');e.textContent=t;e.oncli
 const W=navigator.serviceWorker;if(W)try{const r=await W.getRegistration();if(r?.waiting&&!sessionStorage.getItem('mattonia-agg')){sessionStorage.setItem('mattonia-agg','1');await new Promise(k=>{W.addEventListener('controllerchange',k,{once:true});r.waiting.postMessage('entra');setTimeout(k,4000);});location.reload();await new Promise(()=>0);}sessionStorage.removeItem('mattonia-agg');W.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});}catch{}
 try{const g=await import('./gioco.js');window.mattonia=g;const sv=await g.prepara(pr);
 const via=async(v,t)=>{s.hidden=true;c.hidden=false;await g.monta(v,t,pr);window.pronto=1;if(v){c.hidden=true;s.innerHTML='';s.hidden=false;await g.SI.porta(s,g.entra);}else g.entra();};
-if(sv)await via(sv);else if(g.SI.nuova)await via(null,g.SI.nuova.tipo);else{c.hidden=true;s.hidden=false;b('Isola vuota: parto da zero',()=>via(null,'vuota'));b('Villaggio già pronto',()=>via(null,'villaggio'));await g.SI.prima(s);}}
+if(sv)await via(sv);else if(g.SI.nuova)await via(null,g.SI.nuova.tipo);else{c.hidden=true;s.hidden=false;b('Parto da zero',()=>{g.SI.battezza();via(null,'vuota');});b('Villaggio già pronto',()=>{g.SI.battezza();via(null,'villaggio');});await g.SI.prima(s);}}
 catch(e){console.error(e);c.textContent='Questo schermo non riesce ad aprire il gioco';}
 </script></body></html>

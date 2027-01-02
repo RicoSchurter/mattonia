@@ -1,8 +1,9 @@
-// I dispositivi insieme: ogni isola è un file in un deposito privato su GitHub, e ogni versione di prima resta lì.
+// Le isole di tutti, online: uno spazio solo, senza chiavi e senza password (02.01.2027). Ogni versione di prima resta lì, e nessuno può cancellare.
 // Non si guarda mai l'orologio per decidere chi viene dopo: ogni versione porta l'elenco di quelle da cui deriva.
 // Se si è giocato su due dispositivi senza internet, si tengono tutte e due le isole.
 import { leggi, impronta, firma } from './deposito.js';
-const CASA = 'RicoSchurter/mattonia-salvataggi', CH = 'mattonia-nube', CATENA = 80;
+// la chiave qui sotto è quella pubblica, fatta per stare nelle pagine: apre solo le cinque funzioni delle isole (nube/schema.sql)
+const CASA = { u: 'https://sjghngdjfmshijohrprd.supabase.co', k: 'sb_publishable_snjrSLGBIYOQsTcbN6AB3A_QCCmHctQ' }, CH = 'mattonia-nube-prova', CATENA = 80;
 // ---- base64 e compressione (con una riserva scritta a mano dove il browser non ce l'ha) ----
 const a64 = b => { let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); }, da64 = s => { const t = atob(String(s).replace(/\s/g, '')), b = new Uint8Array(t.length); for (let i = 0; i < b.length; i++) b[i] = t.charCodeAt(i); return b; };
 const flusso = async (b, f) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(f)).arrayBuffer());
@@ -21,22 +22,22 @@ const pausa = (W, ms) => new Promise(r => W.setTimeout(r, ms));
 class Errore extends Error { constructor(tipo, m) { super(m || tipo); this.tipo = tipo; } } // rete | limite | chiave | conflitto | altro
 
 export function collega(D, W = globalThis) {
-  const su = new Set(), N = { stato: 'no', quando: 0, err: '', lista: null, etag: null, cattivi: new Map(), vecchio: false }, mio = D.io.id;
+  const su = new Set(), N = { stato: 'no', quando: 0, err: '', lista: null, cattivi: new Map(), vecchio: false }, mio = D.io.id;
   const di = (s, e = '') => { if (s === 'ok') N.quando = W.Date.now(); N.stato = s; N.err = e; su.forEach(f => { try { f(N); } catch (x) { console.warn(x); } }); };
-  const chiave = () => { try { const c = JSON.parse(D.ls.dai(CH)); return c?.t ? c : null; } catch { return null; } };
+  // in prova (computer di casa) si usa solo lo spazio scritto in CH: le prove non toccano mai le isole vere
+  const casa = (() => { if (/(^|\.)github\.io$/.test(W.location?.hostname || '')) return CASA; try { const c = JSON.parse(D.ls.dai(CH)); return c?.u ? c : null; } catch { return null; } })();
   // ---- le richieste ----
-  async function chiedi(via, { metodo = 'GET', corpo, etag, viva, c = chiave(), ms = 15000 } = {}) {
-    if (!c) throw new Errore('chiave'); const H = { Authorization: 'Bearer ' + c.t, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }; if (etag) H['If-None-Match'] = etag; const b = corpo ? JSON.stringify(corpo) : undefined, ab = viva ? null : new AbortController(), t = ab && W.setTimeout(() => ab.abort(), ms); let r, j = null;
-    let t2; const scade = new Promise((_, no) => { t2 = W.setTimeout(() => no(Error('tempo')), ms + 5000); }); scade.catch(() => 0);
-    try { r = await Promise.race([scade, W.fetch(`https://api.github.com/repos/${c.d || CASA}${via}`, { method: metodo, headers: H, body: b, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: ab?.signal, ...(viva && (!b || b.length < 60000) ? { keepalive: true } : {}) })]); if (r.status !== 304) j = await Promise.race([scade, r.json().catch(() => null)]); }
-    catch { if (etag) return chiedi(via, { metodo, corpo, viva, c, ms }); throw new Errore('rete'); } finally { if (t) W.clearTimeout(t); W.clearTimeout(t2); }
-    if (r.status === 304) return { s: 304 }; if (r.ok) { if (j === null) throw new Errore('rete'); return { s: r.status, j, etag: r.headers.get('etag') }; } const m = j?.message || '';
-    if (r.status === 401) throw new Errore('chiave'); if (r.status === 429 || r.status === 403 && (r.headers.get('retry-after') || r.headers.get('x-ratelimit-remaining') === '0' || /rate limit|abuse/i.test(m))) { const a = +r.headers.get('retry-after') || 60; N.fermo = W.Date.now() + Math.min(900, a) * 1000; throw new Errore('limite'); } if (r.status === 403) throw new Errore('chiave'); if (r.status === 409 || r.status === 422) throw new Errore(/empty/i.test(m) ? 'vuoto' : 'conflitto', m); if (r.status === 404) throw new Errore('manca'); throw new Errore(r.status >= 500 ? 'rete' : 'altro', m);
+  async function chiedi(fn, args = {}, { viva, ms = 15000 } = {}) {
+    if (!casa) throw new Errore('chiave'); const b = JSON.stringify(args), ab = viva ? null : new AbortController(), t = ab && W.setTimeout(() => ab.abort(), ms); let r, j = null, t2; const scade = new Promise((_, no) => { t2 = W.setTimeout(() => no(Error('tempo')), ms + 5000); }); scade.catch(() => 0);
+    try { r = await Promise.race([scade, W.fetch(`${casa.u}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: casa.k, 'Content-Type': 'application/json' }, body: b, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: ab?.signal, ...(viva && b.length < 60000 ? { keepalive: true } : {}) })]); j = await Promise.race([scade, r.json().catch(() => null)]); }
+    catch { throw new Errore('rete'); } finally { if (t) W.clearTimeout(t); W.clearTimeout(t2); }
+    if (r.ok) return j; const m = j?.message || ''; if (r.status === 409 || /conflitto/.test(m)) throw new Errore('conflitto', m); if (r.status === 429) { N.fermo = W.Date.now() + 60000; throw new Errore('limite'); } throw new Errore(r.status >= 500 || r.status === 401 || r.status === 403 || r.status === 404 ? 'rete' : 'altro', m);
   }
-  const controlla = async c => { const r = await chiedi('', { c }); if (r.j.permissions && r.j.permissions.push === false) throw new Errore('chiave'); return true; };
-  async function elenco() { try { const r = await chiedi('/contents/isole', { etag: N.etag }); if (r.s === 304) return N.lista; if (!Array.isArray(r.j)) return []; N.lista = r.j.filter(f => f.type === 'file' && /^i?[a-z0-9]+\.json$/.test(f.name)).map(f => ({ id: f.name.slice(0, -5), sha: f.sha })); N.etag = r.etag; return N.lista; } catch (e) { if (e.tipo === 'vuoto') return []; if (e.tipo !== 'manca') throw e; try { await controlla(); } catch (x) { throw x.tipo === 'manca' ? new Errore('chiave') : x; } return []; } }
+  const buono = x => /^i?[a-z0-9]{4,40}$/.test(x);
+  async function elenco() { const L = await chiedi('isole_elenco'); if (!Array.isArray(L)) throw new Errore('rete'); return N.lista = L.filter(f => f && buono(f.id) && typeof f.cod === 'string').map(f => ({ id: f.id, sha: f.cod })); }
   async function apri(testo, id) { let e; try { e = JSON.parse(testo); } catch { return null; } if (!e || e.id !== id || typeof e.rev !== 'string' || !Array.isArray(e.cat) || typeof e.dati !== 'string' || typeof e.nome !== 'string') return null; if (e.f > 1) { N.vecchio = true; return { futuro: 1 }; } try { const s = await allarga(e.z, e.dati), g = leggi(s); if (!g) return null; return { ...e, nome: e.nome.trim().slice(0, 40) || 'Isola', cat: e.cat.filter(c => Array.isArray(c) && typeof c[0] === 'string'), s, g, imp: impronta(g), nN: +e.nN || 1, vN: +e.vN || 0, via: +e.via || 0, t: +e.t || g.t, disp: String(e.disp || 'altro').slice(0, 20), foto: /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(e.foto) ? e.foto : null }; } catch { return null; } }
-  const leggiFile = async (id, sha) => { const r = await chiedi('/git/blobs/' + sha); return apri(new TextDecoder().decode(da64(r.j.content)), id); };
+// l'isola com'è adesso: se intanto è andata avanti, vale il codice nuovo
+  const leggiFile = async f => { const r = (await chiedi('isole_leggi', { p_id: f.id }, { ms: 40000 }))?.[0]; if (!r || typeof r.doc !== 'string') throw new Errore('rete'); f.sha = r.cod; return apri(r.doc, f.id); };
 
   // ---- una versione arrivata da fuori: nuova, più avanti, già nostra, o tutte e due cambiate ----
   const rango = (m, rev) => { const [d, s, n] = rev.split('.'); return d === mio && m.lin.some(l => l[0] === s && l[1] >= +n) ? +n : 0; };
@@ -72,33 +73,28 @@ export function collega(D, W = globalThis) {
   async function spingi(id, viva) {
     const V = await D.passo(['m:' + id, 'i:' + id]), m = V.ok && V.r['m:' + id], s = V.ok && V.r['i:' + id]; if (!m || !s) return; const camb = m.n > m.bn || !m.base, rev = camb ? `${mio}.${m.lin.at(-1)[0]}.${m.n}` : m.base, cat = camb && m.base ? [...m.cat, [m.base, m.bImp]].slice(-CATENA) : m.cat;
     const f = { f: 1, id, nome: m.nome, nN: m.nN, via: m.via, vN: m.vN, rev, imp: m.imp, cat, disp: camb ? D.io.nome : m.disp, cont: Math.round(m.cont || 0), ab: m.ab ?? null, t: m.t, da: m.da || undefined, foto: m.foto || undefined, ...(await stringi(s)) };
-    const r = await chiedi(`/contents/isole/${id}.json`, { metodo: 'PUT', viva, ms: 30000, corpo: { message: `${m.nome} (${D.io.nome})`, content: a64(new TextEncoder().encode(JSON.stringify(f))), ...(m.sha ? { sha: m.sha } : {}) } }), sha = r.j?.content?.sha; if (!sha) throw new Errore('rete');
+    const sha = await chiedi('isole_scrivi', { p_id: id, p_doc: JSON.stringify(f), p_cod: m.sha || null }, { viva, ms: 40000 }); if (typeof sha !== 'string') throw new Errore('rete');
     await D.passo(['m:' + id], (V, w) => { const x = V['m:' + id]; if (x && x.base === m.base) w['m:' + id] = { ...x, sha, base: rev, bImp: m.imp, bn: Math.max(camb ? m.n : x.bn, 0), cat, cB: m.cont || 0, cN: m.nN, cV: m.vN }; });
   }
   // ---- un giro completo: prima si guarda, poi si manda ----
   let fila = Promise.resolve(), att = 0;
   const giro = (o = {}) => { const p = fila.then(() => unGiro(o)); fila = p.catch(() => 0); return p; };
   async function unGiro({ tutto = true, solo, viva } = {}) {
-    const E = { nuove: [], prese: [], doppie: [] }; if (!chiave()) { di('no'); return E; } if (N.fermo > W.Date.now()) { di('attesa', 'limite'); return E; } if (D.solo) { di('attesa'); return E; } if (W.navigator?.onLine === false) { di('attesa', 'rete'); return E; } di('giro');
+    const E = { nuove: [], prese: [], doppie: [] }; if (!casa) { di('no'); return E; } if (N.fermo > W.Date.now()) { di('attesa', 'limite'); return E; } if (D.solo) { di('attesa'); return E; } if (W.navigator?.onLine === false) { di('attesa', 'rete'); return E; } di('giro');
     try {
       if (viva && solo) { const m = (await D.metas()).find(m => m.id === solo); if (m && serve(m, tutto)) await spingi(solo, true); di('ok'); return E; }
       for (let g = 0, insiste = null; ; g++) {
-        const L = await elenco(), M = new Map((await D.metas()).map(m => [m.id, m])); for (const f of L) { const m = M.get(f.id); if (m && m.sha === f.sha && insiste !== f.id) continue; if (N.cattivi.get(f.id) === f.sha) continue; const e = await leggiFile(f.id, f.sha); if (e?.futuro) { N.cattivi.set(f.id, f.sha); continue; } if (!e) { N.cattivi.set(f.id, f.sha); if (m) await D.passo(['m:' + f.id], (V, w) => { if (V['m:' + f.id]) w['m:' + f.id] = { ...V['m:' + f.id], sha: f.sha, bn: -1 }; }); continue; } const r = await accogli(f.id, e, f.sha, insiste === f.id); (r === 'nuova' ? E.nuove : r === 'presa' || r === 'tolta' ? E.prese : r === 'doppia' ? E.doppie : []).push({ id: f.id, nome: e.nome, disp: e.disp, da: e.da, tolta: r === 'tolta' }); }
+        const L = await elenco(), M = new Map((await D.metas()).map(m => [m.id, m])), Q = new Set(L.map(f => f.id)); if (L.length < 500) for (const m of M.values()) if (m.sha && !Q.has(m.id)) await D.passo(['m:' + m.id], (V, w) => { const x = V['m:' + m.id]; if (x) w['m:' + m.id] = { ...x, sha: null }; }); for (const f of L) { const m = M.get(f.id); if (m && m.sha === f.sha && insiste !== f.id) continue; if (N.cattivi.get(f.id) === f.sha) continue; const e = await leggiFile(f); if (e?.futuro) { N.cattivi.set(f.id, f.sha); continue; } if (!e) { N.cattivi.set(f.id, f.sha); if (m) await D.passo(['m:' + f.id], (V, w) => { if (V['m:' + f.id]) w['m:' + f.id] = { ...V['m:' + f.id], sha: f.sha, bn: -1 }; }); continue; } const r = await accogli(f.id, e, f.sha, insiste === f.id); (r === 'nuova' ? E.nuove : r === 'presa' || r === 'tolta' ? E.prese : r === 'doppia' ? E.doppie : []).push({ id: f.id, nome: e.nome, disp: e.disp, da: e.da, tolta: r === 'tolta' }); }
         insiste = null; let di2 = null; for (const m of (await D.metas()).filter(m => serve(m, tutto) && !(N.vecchio && N.cattivi.has(m.id)))) try { await spingi(m.id); } catch (e) { if (e.tipo === 'conflitto' && g < 5) { di2 = m.id; break; } throw e; }
-        if (!di2) break; insiste = di2; N.etag = null; await pausa(W, 400 * (g + 1) + Math.random() * 600);
+        if (!di2) break; insiste = di2; await pausa(W, 400 * (g + 1) + Math.random() * 600);
       }
       att = 0; di('ok');
-    } catch (e) { att++; di(e.tipo === 'chiave' || e.tipo === 'manca' ? 'ricollega' : 'attesa', e.tipo || String(e)); if (!e.tipo) console.warn('sincro', e); }
+    } catch (e) { att++; di('attesa', e.tipo || String(e)); if (!e.tipo) console.warn('sincro', e); }
     return E;
   }
-  // ---- le versioni di prima, dal deposito in rete ----
-  async function versioni(id) { const r = await chiedi(`/commits?path=${encodeURIComponent(`isole/${id}.json`)}&per_page=20`); return r.j.map(c => ({ c: c.sha, t: Date.parse(c.commit?.committer?.date || 0), disp: /\(([^()]+)\)$/.exec(c.commit?.message || '')?.[1] || '' })); }
-  async function versione(id, c) { const r = await chiedi(`/contents/isole/${id}.json?ref=${encodeURIComponent(c)}`); if (r.j.encoding === 'base64' && r.j.content) return apri(new TextDecoder().decode(da64(r.j.content)), id); return leggiFile(id, r.j.sha); }
-  const Z = { N, giro, chiave, versioni, versione, collegato: () => !!chiave(), ascolta: f => (su.add(f), () => su.delete(f)), get prove() { return att; },
-    // la chiave si prova prima di tenerla
-    async unisci(t, d) { const c = { t: String(t).trim(), d: d || undefined }; if (!/^[A-Za-z0-9_]{20,300}$/.test(c.t) || d && !/^[\w.-]+\/[\w.-]+$/.test(d)) throw new Errore('chiave'); try { await controlla(c); } catch (e) { throw e.tipo === 'manca' ? new Errore('chiave') : e; } N.etag = N.lista = null; N.cattivi.clear(); N.fermo = 0; if (!D.ls.metti(CH, JSON.stringify(c))) throw new Errore('altro'); },
-    stacca() { D.ls.via(CH); N.etag = N.lista = null; di('no'); },
-    codice: () => { const c = chiave(); return c ? c.t + (c.d ? '~' + c.d.replace('/', '~') : '') : ''; },
-    leggiCodice: s => { const q = /(?:#collega=|^\s*)((?:github_pat_|gh[pousr]_|test_)[A-Za-z0-9_]{16,})(?:~([\w.-]+)~([\w.-]+))?/.exec(String(s)); return q ? { t: q[1], d: q[2] ? q[2] + '/' + q[3] : undefined } : null; } };
-  di(chiave() ? 'attesa' : 'no'); return Z;
+  // ---- le versioni di prima, dallo spazio in rete ----
+  async function versioni(id) { return (await chiedi('isole_versioni', { p_id: id }) || []).map(c => ({ c: c.c, t: Date.parse(c.t) || 0, disp: String(c.disp || '') })); }
+  async function versione(id, c) { const r = await chiedi('isole_versione', { p_id: id, p_c: c }, { ms: 40000 }); return typeof r === 'string' ? apri(r, id) : null; }
+  const Z = { N, giro, versioni, versione, collegato: () => !!casa, ascolta: f => (su.add(f), () => su.delete(f)), get prove() { return att; } };
+  di(casa ? 'attesa' : 'no'); return Z;
 }

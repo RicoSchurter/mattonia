@@ -5,7 +5,7 @@ const acc = (F, x, y, z) => caso(x * 3.1 + F.ox, y * 5.3 + z + F.oz) > .3 ? .75 
 // più scatole che si posano insieme: nel cantiere contano come un pezzo solo
 export function uno(F, f) { const k = F.k, n = F.m.length; f(); for (let i = n + 2; i < F.m.length; i += 4) F.m[i] = k; F.k = k + 1; }
 // scritta: una lettera per volta
-export function scritta(F, s, x, y, z, k, c, o) { let X = x; for (const l of s) { if (l !== ' ') uno(F, () => F.testo(l, X, y, z, k, c, o)); X += Forma.largo(l, k) + k; } return X - x - k; }
+export function scritta(F, s, x, y, z, k, c, o) { if (F.tg?.scritta(F, s, x, y, z, k, c, o)) return; let X = x; for (const l of s) { if (l !== ' ') uno(F, () => F.testo(l, X, y, z, k, c, o)); X += Forma.largo(l, k) + k; } return X - x - k; }
 // finestra con cornice, attraversa il muro e si vede anche da dentro; lato 0 fronte 1 destra 2 retro 3 sinistra; (x,y,z) = centro in basso sulla parete
 export function fin(F, x, y, z, w, h, l = 0, c = W, fiori) {
   const g = acc(F, x, y, z), X = l % 2, v = l < 2;

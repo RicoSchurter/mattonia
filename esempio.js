@@ -1,6 +1,6 @@
 // Villaggio di esempio: fatto con gli stessi strumenti che usa chi gioca
 import { aggiungiLotto, cambia, H } from './mondo.js';
-export function vuota(C) { for (let a = -2; a < 2; a++) for (let b = -2; b < 2; b++) aggiungiLotto(a, b, 'prato'); C.soldi = 400; }
+export function vuota(C) { for (let a = -2; a < 2; a++) for (let b = -2; b < 2; b++) aggiungiLotto(a, b, 'prato'); C.soldi = 500; }
 export function villaggio(C) {
   for (let a = -2; a < 2; a++) for (let b = -2; b < 1; b++) aggiungiLotto(a, b, 'prato'); C.soldi = 600; const T = (t, x, z, r) => C.applica(C.plasma(t, x, z, r), true);
   T('monte', -42, -71, 21); T('monte', -58, -62, 13); T('monte', 46, -74, 17); T('collina', 20, -72, 9); T('lago', 1, -68, 9); for (let z = -66; z < 52; z += 2) T('acqua', 69 + Math.round(Math.sin(z * .09) * (z < -48 ? 2 : 0)), z, 2); for (let x = 12; x < 70; x += 2) T('acqua', x, -58 + Math.round(Math.sin(x * .12) * 2), 2);

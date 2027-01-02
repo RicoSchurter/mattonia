@@ -114,11 +114,11 @@ export class Suono {
     this.giri = (this.giri || 0) + 1; if (document.hidden) return; if (c.state !== 'running') { if (this.giri % 60 === 0) this.sveglia(); return; }
     if (this.fare.length) { if (this.giri % 5 === 0) this.fare.shift()(); return; }
     const t = c.currentTime; notte = !!notte; if (t >= this.to) this.onda(t, notte); if (t >= this.tv) this.natura(t + .05, notte);
-    if (!this.mu) return; if (t >= this.tm) this.frase(t + .1, notte);
+    if (!this.mu) return; if (this.era !== undefined && notte !== this.era && this.coda.length) { const g = this.mus.g.gain; g.cancelScheduledValues(t); g.setTargetAtTime(0, t, .35); g.setTargetAtTime(LIV.mus, t + 1.6, .4); this.coda = []; this.tm = t + 1.8; } if (t >= this.tm) this.frase(t + .1, notte);
     while (this.coda.length && this.coda[0].t < t + .3) { const n = this.coda.shift(); if (n.t > t - .05) this.suona(this.mus, n.k, n.m, Math.max(t, n.t), n.v, n.l); }
   }
   onda(t, notte) {
-    const A = this.b.gr.gain, B = this.b.sc.gain, f = caso(.65, 1) * (notte ? .75 : 1), s = caso(2.6, 3.8), P = s + caso(5, 9);
+    const A = this.b.gr.gain, B = this.b.sc.gain, f = caso(.65, 1) * (notte ? .75 : 1) * (this.riva ?? 1), s = caso(2.6, 3.8), P = s + caso(5, 9);
     A.setTargetAtTime(.17 * f, t, s * .45); A.setTargetAtTime(.075, t + s, 2.4); B.setTargetAtTime(.1 * f, t + s * .55, s * .3); B.setTargetAtTime(.014, t + s * 1.25, 1.9); this.to = t + P;
   }
   natura(t, notte) {
@@ -129,7 +129,7 @@ export class Suono {
     const c = this.c, o = c.createOscillator(), g = c.createGain(), F = caso(2700, 4100), v = caso(.045, .12), tipo = Math.floor(Math.random() * 3), bus = this.amb; let p = t; g.gain.value = 0;
     const canta = (f1, f2, d, a) => { o.frequency.setValueAtTime(f1, p); o.frequency.exponentialRampToValueAtTime(f2, p + d); g.gain.setValueAtTime(0, p); g.gain.linearRampToValueAtTime(v * a, p + d * .3); g.gain.linearRampToValueAtTime(0, p + d); p += d; };
     for (let r = Math.random() < .4 ? 2 : 1; r--; p += caso(.5, 1.1)) { const n = 2 + Math.floor(Math.random() * 4); if (tipo === 0) for (let i = 0; i < n; i++) { canta(F * 1.16, F * caso(.84, .9), caso(.06, .09), 1 - i * .1); p += caso(.05, .1); } else if (tipo === 1) { canta(F * .82, F * .86, .16, .8); p += .05; canta(F * .72, F * .68, .24, 1); } else { canta(F * .8, F, .11, .7); p += .03; for (let i = 0; i < n + 2; i++) { canta(F * 1.05, F * .95, .042, .75 - i * .07); p += .018; } } }
-    o.connect(g); g.connect(bus.p[Math.floor(Math.random() * 3)]); bus.n++; o.onended = () => { bus.n--; o.onended = null; o.disconnect(); g.disconnect(); }; o.start(t); o.stop(p + .05); this.tv = p + caso(3, 12);
+    o.connect(g); g.connect(bus.p[Math.floor(Math.random() * 3)]); bus.n++; o.onended = () => { bus.n--; o.onended = null; o.disconnect(); g.disconnect(); }; o.start(t); o.stop(p + .05); this.tv = p + caso(3, 12) * (this.rit || 1);
   }
   // Musica: un motivo inventato al momento, ripreso e variato qualche volta, poi silenzio. Ogni tanto cambia tonalita
   frase(t, notte) {

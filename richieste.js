@@ -2,6 +2,7 @@
 const som = (...L) => g => L.reduce((a, k) => a + g.n(k), 0);                       // somma di più cose diverse
 const ini = re => g => g.ogg.reduce((a, o) => a + (re.test(o.t) ? 1 : 0), 0);        // tutte le cose con un certo inizio del nome
 const strade = k => g => { let n = 0; for (const s of g.str.values()) if (s[k]) n++; return n; }; // 'tu' galleria, 'ponte' ponte
+const ALB = ini(/^(albero|ciliegio|acero|pino|pinoneve|cipresso|palma|betulla|abete|larice|castagno)$/);
 const LUCI = ['lampione', 'lampdop', 'lampmod', 'lampbas'], PANCHE = ['panca', 'pancapie', 'pancamod', 'pancaton', 'pancatro'];
 export const RICHIESTE = [
   // primi passi
@@ -9,7 +10,7 @@ export const RICHIESTE = [
   ['Costruisci la prima casa', g => g.cat('case'), 1, 40, 'casa'],
   ['Apri un supermercato', g => g.n('market'), 1, 50, 'market'],
   ['Una casa per i vicini', g => g.cat('case'), 2, 50, 'casa'],
-  ['Pianta 8 alberi', g => g.nat(), 8, 40, 'albero'],
+  ['Pianta 8 alberi', ALB, 8, 40, 'albero'],
   ['Porta 2 animali', g => g.cat('animali'), 2, 60, 'cane'],
   ['Un parco giochi per i bimbi', g => g.n('parcogiochi'), 1, 60, 'parcogiochi'],
   ['Arriva a 10 abitanti', g => g.ab(), 10, 80, 'casa'],
@@ -73,7 +74,7 @@ export const RICHIESTE = [
 ];
 // Poi girano queste, sempre diverse: [testo, conteggio, quanti in più, cosa aprire]. Tutte possibili con qualunque città
 export const ALTRE = [
-  ['Pianta altri 6 alberi', g => g.nat(), 6, 'ciliegio'],
+  ['Pianta altri 6 alberi', ALB, 6, 'ciliegio'],
   ['Un nuovo posto per mangiare', ini(/^(forno|bar|pizzeria|gelateria|ristorante|burger|sushi|pasticceria|patatine|grotto|mio_bar|rifugio)$/), 1, 'patatine'],
   ['Posto per altri 6 abitanti', g => g.ab(), 6, 'palazzina'],
   ['Metti 3 cose da giardino', ini(/^(barbecue|bagnouc|nanetto|pozzo|letterbox|banderuo|arcofio|st_|gazebo|pergola|dondolo|amaca)/), 3, 'nanetto'],

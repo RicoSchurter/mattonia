@@ -1,8 +1,10 @@
 // Motore: geometrie a mattoncino, materiali animati, attori, effetti di luce
-import * as T from 'three';
+import { vedi } from './vedi.js'; import * as T from 'three'; import { ordina, daLontano } from './sfoltisci.js'; import { dipingi, ricolora, tinta } from './bello_natura.js';
 export const B = 1.2;                       // altezza di un mattone (1 = un bottoncino di lato)
 // t tempo, n notte, g grigio, ora 0-24, ba strade bagnate, nu ombre di nuvola
 export const U = { t: { value: 0 }, n: { value: 0 }, g: { value: 0 }, ora: { value: 12 }, ba: { value: 0 }, nu: { value: 0 } };
+// finestre vere: una casella ogni 6 bottoncini, rosso = quante luci sono accese (0 = come viene), verde = vetrine; e i lampioni spenti con un tocco
+export const FINE_CASE = { value: new T.DataTexture(new Uint8Array(128 * 128 * 4), 128, 128) }, SPENTI = { value: Array.from({ length: 8 }, () => new T.Vector2(1e6, 1e6)) };
 // aria condivisa da tutti i materiali: la raffica che attraversa l'isola e le ombre leggere delle nuvole
 export const ARIA = `uniform float uNu;
 float raffica(vec2 p){float a=sin(dot(p,vec2(.043,.026))-uT*.55+sin(p.y*.05)*.5)*.5+.5;a*=a;return a*a*(.55+.45*sin(uT*.17+p.x*.006));}
@@ -36,15 +38,15 @@ const CUBO = (() => {
   return { v, idx };
 })();
 
-const GLIFI = { A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111', F: '111100110100100', G: '011100101101011', H: '101101111101101', I: '111010010010111', K: '101101110101101', L: '100100100100111', M: '1000111011101011000110001', N: '10011101101110011001', O: '111101101101111', P: '110101110100100', R: '110101110101101', S: '011100010001110', T: '111010010010010', U: '101101101101111', V: '101101101101010', Z: '111001010100111', ' ': '000000000000000' };
+export const GLIFI = { A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111', F: '111100110100100', G: '011100101101011', H: '101101111101101', I: '111010010010111', K: '101101110101101', L: '100100100100111', M: '1000111011101011000110001', N: '10011101101110011001', O: '111101101101111', P: '110101110100100', R: '110101110101101', S: '011100010001110', T: '111010010010010', U: '101101101101111', V: '101101101101010', Z: '111001010100111', ' ': '000000000000000', J: '001001001101111', Q: '11101010101010101111', W: '1000110001101011101110001', X: '101101010101101', Y: '101101010010010', 0: '111101101101111', 1: '010110010010111', 2: '111001111100111', 3: '111001011001111', 4: '101101111001001', 5: '111100111001111', 6: '111100111101111', 7: '111001010010010', 8: '111101111101111', 9: '111101111001111', '&': '0110010010011011001001101', '-': '000000111000000', '.': '00001', '!': '11101', "'": '11000' }, ACC = { 'À': ['A', 1], 'È': ['E', 1], 'É': ['E', -1], 'Ì': ['I', 1], 'Ò': ['O', 1], 'Ù': ['U', 1] }, gli = l => GLIFI[ACC[l]?.[0] || l] || GLIFI[' '];
 
 export class Forma {
-  constructor() { this.p = []; this.n = []; this.c = []; this.m = []; this.a = []; this.i = []; this.ox = this.oy = this.oz = this.r = 0; this.k = 0; this.fumo = []; this.luci = []; this.porta = null; this.slot = 0; this.muri = 0; this.stanze = []; }
+  constructor() { this.sg = []; this.te = 0; this.p = []; this.n = []; this.c = []; this.m = []; this.a = []; this.i = []; this.ox = this.oy = this.oz = this.r = 0; this.k = 0; this.fumo = []; this.luci = []; this.porta = null; this.slot = 0; this.muri = 0; this.stanze = []; }
   at(x, y, z, r = 0) { this.ox = x; this.oy = y; this.oz = z; this.r = r; return this; }
   mondo(x, y, z) { const r = this.r; let X = x, Z = z; if (r === 1) { X = z; Z = -x; } else if (r === 2) { X = -x; Z = -z; } else if (r === 3) { X = -z; Z = x; } return [X + this.ox, y + this.oy, Z + this.oz]; }
   // opzioni: g luce, r ruvidità, an [tipo,px,py,pz,vel], q [rx,ry,rz], d ritardo fisso
   ini(c, o = {}) {
-    this.col = lin(c); this.g = o.g || 0; this.ru = o.r ?? .32; const an = o.an; this.q = o.q; this.qc = o.qc;
+    this.sg.push(this.i.length, this.te); this.col = lin(c); this.g = o.g || 0; this.ru = o.r ?? .32; const an = o.an; this.q = o.q; this.qc = o.qc;
     if (an) { let t = an[0]; let sg = 1; if ((t === 3 && this.r > 1) || (t === 1 && (this.r === 1 || this.r === 2))) sg = -1; if (this.r % 2 && (t === 1 || t === 3)) t = 4 - t; this.an = t >= 6 && t < 7 ? [t, an[1], an[2], this.r, an[4]] : [t, ...this.mondo(an[1], an[2], an[3]), an[4] * (t < 4 ? sg : 1)]; } else this.an = [0, 0, 0, 0, 0];
     this.dl = o.d ?? this.k++; if (this.slot) this.dl = o.s ?? 0;
     if (o.q) { const e = new T.Euler(...o.q, 'YXZ'); this.M = new T.Matrix4().makeRotationFromEuler(e).elements; } else this.M = null;
@@ -58,7 +60,7 @@ export class Forma {
   // muri: una scatola grande diventa file di mattoni, vuota dentro, così si costruisce davvero e si può guardare dentro
   box(x, y, z, w, h, d, c, o) {
     if (this.muri && w >= 4 && d >= 4 && h >= 2 && !o?.q && !o?.an && !o?.g) { const t = .34, n = Math.max(2, Math.round((h - .16) / .84)), H = (h - .16) / n, ro = o?.r ?? .45; this.muri = 0; this.stanze.push({ x, y, z, w, d, h, o: [this.ox, this.oy, this.oz, this.r] }); this.box(x + .1, y, z + .1, w - .2, .1, d - .2, 0xB98A58, { r: .6 }); for (let i = 0; i < n; i++) { const Y = y + i * H, s = i % 2, q = s ? 0 : t, u = { r: ro }; this.box(x + (s ? t : 0), Y, z + d - t, w - (s ? 2 * t : 0), H, t, c, u); this.box(x + (s ? t : 0), Y, z, w - (s ? 2 * t : 0), H, t, c, u); this.box(x, Y, z + q, t, H, d - 2 * q, c, u); this.box(x + w - t, Y, z + q, t, H, d - 2 * q, c, u); } this.box(x, y + h - .16, z, w, .16, d, c, { r: ro }); this.muri = 1; return this; }
-    this.ini(c, o); const M1 = Math.max(w, h, d), m1 = Math.min(w, h, d), liscio = M1 < .46 || (m1 < .17 && M1 < 2.4), e = liscio ? 0 : Math.min(.07, w / 4, h / 4, d / 4), hx = w / 2, hy = h / 2, hz = d / 2; this.cx = x + hx; this.cy = y + hy; this.cz = z + hz; if (this.qc) [this.cx, this.cy, this.cz] = this.qc;
+    this.ini(c, o); const M1 = Math.max(w, h, d), m1 = Math.min(w, h, d), liscio = o?.li || M1 < .46 || (m1 < .17 && M1 < 2.4), e = liscio ? 0 : Math.min(.07, w / 4, h / 4, d / 4), hx = w / 2, hy = h / 2, hz = d / 2; this.cx = x + hx; this.cy = y + hy; this.cz = z + hz; if (this.qc) [this.cx, this.cy, this.cz] = this.qc;
     const X = x + hx, Y = y + hy, Z = z + hz;
     for (const [a, b, q, k] of CUBO.v) this.vert(X + a * (k === 0 ? hx : hx - e), Y + b * (k === 1 ? hy : hy - e), Z + q * (k === 2 ? hz : hz - e), k === 0 ? a : 0, k === 1 ? b : 0, k === 2 ? q : 0);
     for (let i = 0, n = liscio ? 36 : CUBO.idx.length; i < n; i++) this.i.push(this.b + CUBO.idx[i]); return this; // i pezzi piccoli non hanno lo smusso: nessuno lo vede, il telefono respira
@@ -83,11 +85,11 @@ export class Forma {
     let n = [0, ny, nz]; V(x, y, z + d, n); V(x + w, y, z + d, n); V(x + w, y + h, m, n); V(x, y + h, m, n); q(b); n = [0, ny, -nz]; V(x + w, y, z, n); V(x, y, z, n); V(x, y + h, m, n); V(x + w, y + h, m, n); q(b + 4);
     n = [-1, 0, 0]; V(x, y, z, n); V(x, y, z + d, n); V(x, y + h, m, n); this.i.push(b + 8, b + 9, b + 10); n = [1, 0, 0]; V(x + w, y, z + d, n); V(x + w, y, z, n); V(x + w, y + h, m, n); this.i.push(b + 11, b + 12, b + 13); return this;
   }
-  testo(s, x, y, z, k, c, o) { let X = x; for (const l of s) { const g = GLIFI[l], w = g.length / 5; for (let i = 0; i < g.length; i++) if (g[i] === '1') this.box(X + (i % w) * k, y - (Math.floor(i / w) + 1) * k, z, k * .94, k * .94, .16, c, o); X += (w + 1) * k; } return X - x - k; }
-  static largo(s, k) { let w = 0; for (const l of s) w += (GLIFI[l].length / 5 + 1) * k; return w - k; }
-  pezzo(z, x, y, zz, c, s = 1, ry = 0) { this.ini(c, { r: .34 }); const b = this.b, C = Math.cos(ry) * s, S = Math.sin(ry) * s, p = z.p, n = z.n; for (let i = 0; i < p.length; i += 3) this.vert(x + C * p[i] + S * p[i + 2], y + p[i + 1] * s, zz - S * p[i] + C * p[i + 2], (C * n[i] + S * n[i + 2]) / s, n[i + 1], (-S * n[i] + C * n[i + 2]) / s); for (const i of z.i) this.i.push(b + i); return this; }
+  testo(s, x, y, z, k, c, o) { const te = this.te; this.te = 1; let X = x; for (const l of s) { const g = gli(l), w = g.length / 5; if (ACC[l]) this.box(X + k * (w / 2 - .53), y + k * .3, z, k * 1.06, k * .4, .16, c, o?.q ? o : { ...o, q: [0, 0, -.42 * ACC[l][1]] }); for (let i = 0; i < g.length; i++) if (g[i] === '1') this.box(X + (i % w) * k, y - (Math.floor(i / w) + 1) * k, z, k * .94, k * .94, .16, c, o); X += (w + 1) * k; } this.te = te; return X - x - k; }
+  static largo(s, k) { let w = 0; for (const l of s) w += (gli(l).length / 5 + 1) * k; return w - k; }
+  pezzo(z, x, y, zz, c, s = 1, ry = 0) { this.ini(c, { r: .34 }); const b = this.b, C = Math.cos(ry) * s, S = Math.sin(ry) * s, p = z.p, n = z.n; for (let i = 0; i < p.length; i += 3) this.vert(x + C * p[i] + S * p[i + 2], y + p[i + 1] * s, zz - S * p[i] + C * p[i + 2], (C * n[i] + S * n[i + 2]) / s, n[i + 1], (-S * n[i] + C * n[i + 2]) / s); for (const i of z.i) this.i.push(b + i); if (z.fx) ricolora(this, z, b); return this; }
   // dati compatti per unire molte costruzioni in una sola malla
-  dati() { const f = a => new Float32Array(a); return { p: f(this.p), n: f(this.n), c: f(this.c), m: f(this.m), a: f(this.a), i: new Uint32Array(this.i), fumo: this.fumo, luci: this.luci, porta: this.porta, k: this.k, stanze: this.stanze }; }
+  dati() { const f = a => new Float32Array(a), [ix, nf] = ordina(this); return { nf, p: f(this.p), n: f(this.n), c: f(this.c), m: f(this.m), a: f(this.a), i: ix, fumo: this.fumo, luci: this.luci, porta: this.porta, k: this.k, stanze: this.stanze }; }
   geo(durata = 0) {
     const g = new T.BufferGeometry(), f = (a, n) => new T.BufferAttribute(new Float32Array(a), n);
     if (durata && this.k > 1) { const q = durata / this.k; for (let i = 2; i < this.m.length; i += 4) this.m[i] *= q; }
@@ -96,9 +98,9 @@ export class Forma {
 }
 
 export function unisci(L, durata = 0) {
-  let v = 0, t = 0; for (const o of L) { v += o.d.p.length / 3; t += o.d.i.length; } const p = new Float32Array(v * 3), n = new Float32Array(v * 3), c = new Float32Array(v * 3), m = new Float32Array(v * 4), a = new Float32Array(v * 4), ix = new Uint32Array(t); let b = 0, q = 0;
-  for (const { d, x, y, z } of L) { const N = d.p.length / 3, P = d.p, A = d.a, M = d.m; for (let i = 0, j = b * 3; i < N * 3; i += 3, j += 3) { p[j] = P[i] + x; p[j + 1] = P[i + 1] + y; p[j + 2] = P[i + 2] + z; } n.set(d.n, b * 3); c.set(d.c, b * 3); m.set(M, b * 4); if (durata && d.k > 1) for (let i = b * 4 + 2; i < (b + N) * 4; i += 4) m[i] *= durata / d.k; a.set(A, b * 4); for (let i = 0; i < N; i++) { const k = M[i * 4 + 3], j = (b + i) * 4; if (k > .5 && !(k > 5.5 && k < 7.01)) { a[j] += x; a[j + 1] += y; a[j + 2] += z; } else if (k < .5 && M[i * 4] > 0) a[j + 3] = M[i * 4] > 1 ? .01 + .98 * onda(x, z) : .01 + .98 * caso(M[i * 4 + 2] * 3.7 + x * .37, z * .73 + y); } for (let i = 0; i < d.i.length; i++) ix[q++] = d.i[i] + b; b += N; }
-  const g = new T.BufferGeometry(), f = (k, u, w) => g.setAttribute(k, new T.BufferAttribute(u, w)); f('position', p, 3); f('normal', n, 3); f('color', c, 3); f('aM', m, 4); f('aP', a, 4); g.setIndex(new T.BufferAttribute(ix, 1)); return g;
+  let v = 0, t = 0; for (const o of L) { v += o.d.p.length / 3; t += o.d.i.length; } const p = new Float32Array(v * 3), n = new Float32Array(v * 3), c = new Float32Array(v * 3), m = new Float32Array(v * 4), a = new Float32Array(v * 4), ix = new Uint32Array(t), fi = []; let b = 0, q = 0, tf = 0;
+  for (const { d, x, y, z } of L) { const N = d.p.length / 3, P = d.p, A = d.a, M = d.m; for (let i = 0, j = b * 3; i < N * 3; i += 3, j += 3) { p[j] = P[i] + x; p[j + 1] = P[i + 1] + y; p[j + 2] = P[i + 2] + z; } n.set(d.n, b * 3); c.set(d.c, b * 3); m.set(M, b * 4); if (durata && d.k > 1) for (let i = b * 4 + 2; i < (b + N) * 4; i += 4) m[i] *= durata / d.k; a.set(A, b * 4); for (let i = 0; i < N; i++) { const k = M[i * 4 + 3], j = (b + i) * 4; if (k > .5 && !(k > 5.5 && k < 7.01)) { a[j] += x; a[j + 1] += y; a[j + 2] += z; } else if (k < .5 && M[i * 4] > 0) a[j + 3] = M[i * 4] > 1 ? .01 + .98 * onda(x, z) : .01 + .98 * caso(M[i * 4 + 2] * 3.7 + x * .37, z * .73 + y); } const nf = d.nf || 0, k = d.i.length - nf; for (let i = 0; i < k; i++) ix[q++] = d.i[i] + b; if (nf) { fi.push(d, b); tf += nf; } b += N; } for (let j = 0; j < fi.length; j += 2) { const d = fi[j], b = fi[j + 1]; for (let i = d.i.length - d.nf; i < d.i.length; i++) ix[q++] = d.i[i] + b; }
+  const g = new T.BufferGeometry(), f = (k, u, w) => g.setAttribute(k, new T.BufferAttribute(u, w)); f('position', p, 3); f('normal', n, 3); f('color', c, 3); f('aM', m, 4); f('aP', a, 4); g.setIndex(new T.BufferAttribute(ix, 1)); g.nf = tf; return g;
 }
 const SEMPRE = { value: 1e6 };
 // ---- materiale unico per tutto ciò che è costruito ----
@@ -115,30 +117,31 @@ vec3 A=vec3(t.x*cos(a),sin(a),t.y*cos(a)),H=vec3(-t.x*sin(a),cos(a),-t.y*sin(a))
 vec3 anima(vec3 p){float k=aM.w;if(k>9.5&&k<10.5)p=treno(p,vec3(0.),0.);else if(k>.5&&k<3.5)p=gira(p-aP.xyz,k,uT*aP.w)+aP.xyz;else if(k>3.5&&k<4.5){float h=max(0.,p.y-aP.y);float q=1.+2.6*raffica(aP.xz);p.x+=(sin(uT*1.3+aP.x*.7+aP.z)*q+q-1.)*h*aP.w;p.z+=cos(uT*1.1+aP.z*.6)*h*aP.w*.6*q;}else if(k>4.5&&k<5.5)p.y+=sin(uT*2.+aP.x)*aP.w;else if(k>5.5&&k<7.){float a0=aP.y,a=a0+uT*aP.w;vec2 d=aP.x*(vec2(cos(a),sin(a))-vec2(cos(a0),sin(a0)));if(aP.z<.5)p.x+=d.x;else if(aP.z<1.5)p.z-=d.x;else if(aP.z<2.5)p.x-=d.x;else p.z+=d.x;p.y+=d.y;}else if(k>7.5&&k<8.5){float h=p.x-aP.x;p.z+=sin(h*2.2-uT*5.)*.16*min(1.,abs(h));}
 float f=clamp((uB-aM.z)/.42,0.,1.);p.y+=(1.-f*f)*13.;if(uB<aM.z)p=vec3(0.,-999.,0.);return p;}`;
 // quanta luce fa ogni finestra: si accende quando vuole lei, si spegne quando va a dormire; qualcuna resta accesa, in qualcuna c'è la tele
-const LUCE = `uniform float uN,uO,uC;
-vec2 luce(){float h=aP.w,g=aM.x;if(g<=0.||aM.w>.5||h<.005)return vec2(uN,.3);if(g>1.)return vec2(smoothstep(0.,.035,uN-.1-h*.42)*mix(.55,1.,uN),0.);
+const LUCE = `uniform float uN,uO,uC;uniform sampler2D uCa;uniform vec2 uSp[8];
+vec2 luce(){float h=aP.w,g=aM.x;if(g<=0.||aM.w>.5||h<.005)return vec2(uN,.3);vec2 wp=(modelMatrix*vec4(position,1.)).xz;if(g>1.){float s=1.;for(int i=0;i<8;i++){vec2 q=wp-uSp[i];if(dot(q,q)<.5)s=0.;}return vec2(smoothstep(0.,.035,uN-.1-h*.42)*mix(.55,1.,uN)*s,0.);}
+vec4 ca=texelFetch(uCa,ivec2(floor((wp-normal.xz*.6)/6.))&127,0);
 float a=fract(h*7.31),b=fract(h*13.7),c=fract(h*29.3),t=uO>12.?uO-24.:uO,l=smoothstep(0.,.02,uN-.07-h*.8)*mix(.62,1.,uN)*(.72+.36*c);
-if(a>.27){float s=-1.9+b*3.4,w=4.9+b*1.5;l*=1.-(smoothstep(s,s+.05,t)-smoothstep(w,w+.05,t))*(g>.995?.68:.95);}
+if(ca.r>0.){float q=.04+.93*a,k=smoothstep(-.012,.012,(ca.r*255.-1.)/254.-q);l*=g>.995?max(k,ca.g):k;}else if(a>.27){float s=-1.9+b*3.4,w=4.9+b*1.5;l*=1.-(smoothstep(s,s+.05,t)-smoothstep(w,w+.05,t))*(g>.995?.68:.95);}
 if(c<.13&&g<.995){l*=.74+.13*sin(uT*1.9+h*90.)*sin(uT*.83+h*37.)+.07*sin(uT*3.7+h*51.);c=2.;}return vec2(l,c);}`;
 function innesta(m, uB, prof, uC = SEMPRE) {
   m.onBeforeCompile = s => {
-    aria(s); s.uniforms.uN = U.n; s.uniforms.uB = uB; s.uniforms.uC = uC; s.uniforms.uO = U.ora; s.uniforms.uBa = U.ba;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + TESTA + (prof ? '' : LUCE)).replace('#include <begin_vertex>', 'vec3 transformed=anima(position);vH=vec4(position,normal.y);vM=vec4(aM.xy,' + (prof ? '0.,0.);' : 'luce());if(aM.x==0.){vec2 pq=(modelMatrix*vec4(position,1.)).xz;vColor.rgb*=1.-uNu*nube(pq);}') + 'if(aM.w>8.5&&aM.w<9.5)vM.x=((mod(uT,12.)<6.)==(aP.w<.5))?-1.8:0.;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nif(aM.w>.5&&aM.w<3.5)objectNormal=gira(objectNormal,aM.w,uT*aP.w);if(aM.w>9.5&&aM.w<10.5)objectNormal=treno(position,objectNormal,1.);');
+    aria(s); s.uniforms.uN = U.n; s.uniforms.uB = uB; s.uniforms.uC = uC; s.uniforms.uO = U.ora; s.uniforms.uCa = FINE_CASE; s.uniforms.uSp = SPENTI; s.uniforms.uBa = U.ba;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + TESTA + (prof ? '' : LUCE)).replace('#include <begin_vertex>', 'vec3 transformed=anima(position);vH=vec4(position,normal.y);vM=vec4(aM.xy,' + (prof ? '0.,0.);' : 'luce());if(aM.x==0.){vec2 pq=(modelMatrix*vec4(position,1.)).xz;vColor.rgb*=(1.-uNu*nube(pq))*(.955+.09*fract(sin(aM.z*12.9898+aM.y*4.)*437.58));}') + 'if(aM.w>8.5&&aM.w<9.5)vM.x=((mod(uT,12.)<6.)==(aP.w<.5))?-1.8:0.;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nif(aM.w>.5&&aM.w<3.5)objectNormal=gira(objectNormal,aM.w,uT*aP.w);if(aM.w>9.5&&aM.w<10.5)objectNormal=treno(position,objectNormal,1.);');
     s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec4 vH;uniform float uC;\nvoid main() {if(vH.y>uC)discard;');
-    if (!prof) s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vM;uniform float uBa;float pz(vec2 p){return sin(p.x*.9+1.6*sin(p.y*.47))+sin(p.y*1.1+1.4*sin(p.x*.61+1.));}').replace('#include <roughnessmap_fragment>', `float roughnessFactor=vM.y;
-if(uBa>.01&&vH.w>.9&&vM.x==0.){float po=step(vH.y,4.6)*smoothstep(1.02,1.12,pz(vH.xz*1.15)*.68+uBa*.36)*smoothstep(.15,.5,uBa);roughnessFactor=mix(mix(roughnessFactor,.24,uBa*.7),.03,po);diffuseColor.rgb*=1.-.2*uBa-.5*po*(1.-po);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.38,.49),po*.55);}`).replace('#include <emissivemap_fragment>', `float gg=vM.x;if(gg>0.&&gg<=1.)totalEmissiveRadiance+=(vM.w>1.5?vec3(.56,.58,.72):mix(vec3(1.,.4,.085),vec3(1.,.55,.22),vM.w))*gg*vM.z*.95;else if(gg>1.)totalEmissiveRadiance+=mix(vColor*vColor,vec3(1.,.5,.12),step(.55,min(vColor.r,min(vColor.g,vColor.b*1.3))))*(gg-1.)*vM.z*1.25;else if(gg<0.)totalEmissiveRadiance-=vColor*gg;`);
+    if (!prof) vedi(s, uB !== SEMPRE); if (!prof) s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vM;uniform float uBa;float pz(vec2 p){return sin(p.x*.9+1.6*sin(p.y*.47))+sin(p.y*1.1+1.4*sin(p.x*.61+1.));}').replace('#include <roughnessmap_fragment>', `float roughnessFactor=vM.y;
+if(uBa>.01&&vH.w>.9&&vM.x==0.){float po=step(vH.y,4.6)*smoothstep(1.02,1.12,pz(vH.xz*1.15)*.68+uBa*.36)*smoothstep(.15,.5,uBa);roughnessFactor=mix(mix(roughnessFactor,.24,uBa*.7),.03,po);diffuseColor.rgb*=1.-.2*uBa-.5*po*(1.-po);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.38,.49),po*.55);}`).replace('#include <emissivemap_fragment>', `float gg=vM.x;if(gg>0.&&gg<=1.)diffuseColor.rgb*=1.-min(1.,gg*vM.z*1.3)*.85;if(gg>0.&&gg<=1.)totalEmissiveRadiance+=(vM.w>1.5?vec3(.56,.58,.72):mix(vec3(1.,.4,.085),vec3(1.,.49,.15),vM.w))*gg*vM.z*1.45;else if(gg>1.)totalEmissiveRadiance+=mix(vColor*vColor,vec3(1.,.5,.12),step(.55,min(vColor.r,min(vColor.g,vColor.b*1.3))))*(gg-1.)*vM.z*1.25;else if(gg<0.)totalEmissiveRadiance-=vColor*gg;`);
   }; m.customProgramCacheKey = () => prof ? 'prof' : 'stat'; return m;
 }
 let M0, D0;
 // sceglie una parte dei pezzi (da..a) e cambia i colori scelti da chi costruisce
 export const chiaveCol = (r, g, b) => (Math.round(r * 200) << 16 | Math.round(g * 200) << 8 | Math.round(b * 200)).toString(36);
 export function parte(d, da, a, tin) {
-  let i = d.i; if (da > 0 || a < 1e5) { const L = []; for (let k = 0; k < i.length; k += 3) { const q = d.m[i[k] * 4 + 2]; if (q >= da && q < a) L.push(i[k], i[k + 1], i[k + 2]); } i = new Uint32Array(L); } let c = d.c; if (tin && Object.keys(tin).length) { c = c.slice(); const M = Object.fromEntries(Object.entries(tin).map(([k, h]) => [k, lin(h)])); for (let k = 0; k < c.length; k += 3) { const q = M[chiaveCol(d.c[k], d.c[k + 1], d.c[k + 2])]; if (q) { c[k] = q.r; c[k + 1] = q.g; c[k + 2] = q.b; } } } return { ...d, i, c };
+  let i = d.i; if (da > 0 || a < 1e5) { const L = []; for (let k = 0; k < i.length; k += 3) { const q = d.m[i[k] * 4 + 2]; if (q >= da && q < a) L.push(i[k], i[k + 1], i[k + 2]); } i = new Uint32Array(L); } let c = d.c; if (tin && Object.keys(tin).length) { c = c.slice(); const M = Object.fromEntries(Object.entries(tin).map(([k, h]) => [k, lin(h)])); for (let k = 0; k < c.length; k += 3) { const q = M[chiaveCol(d.c[k], d.c[k + 1], d.c[k + 2])]; if (q) { c[k] = q.r; c[k + 1] = q.g; c[k + 2] = q.b; } } } return { ...d, i, c, nf: i === d.i ? d.nf : 0 };
 }
 export function malla(geo, uB, uC) {
   let m, d; if (uB) { m = innesta(new T.MeshStandardMaterial({ vertexColors: true }), uB, 0, uC); d = innesta(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }), uB, 1, uC); }
   else { M0 ||= innesta(new T.MeshStandardMaterial({ vertexColors: true }), SEMPRE); D0 ||= innesta(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }), SEMPRE, 1); m = M0; d = D0; }
-  const q = new T.Mesh(geo, m); q.customDepthMaterial = d; q.castShadow = q.receiveShadow = true; q.userData.uB = uB; return q;
+  const q = new T.Mesh(geo, m); q.customDepthMaterial = d; q.castShadow = q.receiveShadow = true; q.userData.uB = uB; if (geo.nf) q.onBeforeRender = daLontano; return q;
 }
 export function posa(q) { q.material.dispose(); q.customDepthMaterial.dispose(); const t = malla(q.geometry); q.material = t.material; q.customDepthMaterial = t.customDepthMaterial; q.userData.uB = null; }
 
@@ -154,7 +157,7 @@ float a=sin(f+(sin1?3.1416:0.))*m*(o==5.?1.5:.8);vec3 q=p;if(o==2.&&!sin1)return
 function innestaA(m, prof) {
   m.onBeforeCompile = s => {
     aria(s); s.uniforms.uN = U.n; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + TA).replace('#include <begin_vertex>', 'vec3 transformed=arto(position);vM=aM.xy;if(aM.w>8.5&&aM.w<9.5)transformed=chioma(transformed);' + (prof ? '' : 'if(instanceMatrix[3].y<22.&&aM.x==0.)vColor.rgb*=1.-uNu*nube(instanceMatrix[3].xz);'));
-    if (!prof) { s.vertexShader = s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\nif(aM.z>3.5)vColor=i4;else if(aM.z>2.5)vColor=i3;else if(aM.z>1.5)vColor=i2;else if(aM.z>.5)vColor=i1;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vM;uniform float uN;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vM.y;').replace('#include <emissivemap_fragment>', 'if(vM.x>1.)totalEmissiveRadiance+=vColor*(vM.x-1.)*uN*1.6;else if(vM.x>0.)totalEmissiveRadiance+=vec3(1.,.45,.12)*vM.x*uN*.9;'); }
+    if (!prof) { vedi(s); s.vertexShader = s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\nif(aM.z>3.5)vColor=i4;else if(aM.z>2.5)vColor=i3;else if(aM.z>1.5)vColor=i2;else if(aM.z>.5)vColor=i1;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vM;uniform float uN;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vM.y;').replace('#include <emissivemap_fragment>', 'if(vM.x>1.)totalEmissiveRadiance+=vColor*(vM.x-1.)*uN*1.6;else if(vM.x>0.)totalEmissiveRadiance+=vec3(1.,.45,.12)*vM.x*uN*.9;'); }
   }; m.customProgramCacheKey = () => prof ? 'aprof' : 'att'; return m;
 }
 let MA, DA; const _m = new T.Matrix4(), _q = new T.Quaternion(), _e = new T.Euler(), _v = new T.Vector3(), _s = new T.Vector3();
@@ -178,10 +181,10 @@ export class Folla {
 // ---- pezzi veri dalla raccolta LDraw ----
 export function leggiPezzi(J) {
   const d = (s, K) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new K(u.buffer); }, R = {};
-  for (const k in J) { const o = J[k], P = d(o.p, Int16Array), N = d(o.n, Int8Array), n = P.length / 3, p = new Float32Array(n * 3), nn = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) { p[i] = P[i] / 32000 * o.s; nn[i] = N[i] / 127; } for (let i = 0; i < n; i++) if (Math.hypot(nn[i * 3], nn[i * 3 + 1], nn[i * 3 + 2]) < .2) nn[i * 3 + 1] = 1; R[k] = { p, n: nn, i: d(o.i, Uint16Array), s: o.s, d: o.d }; } return R;
+  for (const k in J) { const o = J[k], P = d(o.p, Int16Array), N = d(o.n, Int8Array), n = P.length / 3, p = new Float32Array(n * 3), nn = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) { p[i] = P[i] / 32000 * o.s; nn[i] = N[i] / 127; } for (let i = 0; i < n; i++) if (Math.hypot(nn[i * 3], nn[i * 3 + 1], nn[i * 3 + 2]) < .2) nn[i * 3 + 1] = 1; R[k] = { p, n: nn, i: d(o.i, Uint16Array), s: o.s, d: o.d }; } return dipingi(R, lin);
 }
 export function geoPezzo(z, scala = 1, slot = 1) {
-  const g = new T.BufferGeometry(), n = z.p.length / 3, m = new Float32Array(n * 4), c = new Float32Array(n * 3).fill(1); for (let i = 0; i < n; i++) { m[i * 4 + 1] = .34; m[i * 4 + 2] = slot; }
+  const g = new T.BufferGeometry(), n = z.p.length / 3, m = new Float32Array(n * 4), c = new Float32Array(n * 3).fill(1); for (let i = 0; i < n; i++) { m[i * 4 + 1] = .34; m[i * 4 + 2] = z.fx?.[i] ? 0 : slot; if (z.fx?.[i]) c.set(z.cx.subarray(i * 3, i * 3 + 3), i * 3); }
   g.setAttribute('position', new T.BufferAttribute(z.p.map(v => v * scala), 3)); g.setAttribute('normal', new T.BufferAttribute(z.n.slice(), 3)); g.setAttribute('color', new T.BufferAttribute(c, 3)); g.setAttribute('aM', new T.BufferAttribute(m, 4)); g.setAttribute('aP', new T.BufferAttribute(new Float32Array(n * 4), 4)); g.setIndex(new T.BufferAttribute(z.i.slice(), 1)); return g;
 }
 
@@ -192,18 +195,7 @@ export class Via {
   vicino(x, z) { let m = 1e9, r = 0; for (let s = 0; s < this.lung; s += .5) { const p = this.pos(s), d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < m) { m = d; r = s; } } return r; }
 }
 
-// ---- immagine finale: bagliore + effetto miniatura ----
-export class Finale {
-  constructor(r) {
-    this.r = r; const o = { type: T.HalfFloatType, depthBuffer: false }; this.a = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4 }); this.b = new T.WebGLRenderTarget(4, 4, o); this.c = new T.WebGLRenderTarget(4, 4, o);
-    this.cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.sc = new T.Scene(); this.q = new T.Mesh(new T.PlaneGeometry(2, 2)); this.q.frustumCulled = false; this.sc.add(this.q); const V = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
-    this.sf = new T.ShaderMaterial({ uniforms: { t: { value: null }, d: { value: new T.Vector2() } }, vertexShader: V, fragmentShader: 'varying vec2 v;uniform sampler2D t;uniform vec2 d;vec4 P(vec2 q){vec4 c=texture2D(t,q);return c.r+c.g+c.b<1e4?min(c,8.):vec4(0.,0.,0.,1.);}void main(){vec4 c=P(v)*.227;c+=(P(v+d*1.385)+P(v-d*1.385))*.316;c+=(P(v+d*3.231)+P(v-d*3.231))*.0703;gl_FragColor=c;}', depthTest: false, depthWrite: false, toneMapped: false });
-    this.fi = new T.ShaderMaterial({ uniforms: { t: { value: null }, s: { value: null }, mi: { value: 1 }, uN: U.n }, vertexShader: V, fragmentShader: `varying vec2 v;uniform sampler2D t,s;uniform float mi,uN;void main(){vec3 a=texture2D(t,v).rgb,b=texture2D(s,v).rgb;if(!(a.r+a.g+a.b<1e4))a=b;if(!(b.r+b.g+b.b<1e4))b=vec3(.5);float k=smoothstep(.16,.52,abs(v.y-.47))*mi;vec3 c=mix(a,b,k);vec3 l=max(b-vec3(mix(1.05,.22,uN)),0.);c+=l*mix(.35,1.15,uN);vec2 q=v-.5;c*=1.-dot(q,q)*.42;gl_FragColor=vec4(c,1.);
-#include <tonemapping_fragment>
-#include <colorspace_fragment>
-}`, depthTest: false, depthWrite: false });
-  }
-  misura(w, h) { this.a.setSize(w, h); this.b.setSize(w >> 2, h >> 2); this.c.setSize(w >> 2, h >> 2); this.w = w >> 2; this.h = h >> 2; }
-  passa(m, dove) { this.q.material = m; this.r.setRenderTarget(dove); this.r.render(this.sc, this.cam); }
-  disegna(sc, cam) { const r = this.r; r.setRenderTarget(this.a); r.render(sc, cam); const u = this.sf.uniforms; for (let k = 0; k < 2; k++) { u.t.value = (k ? this.b : this.a).texture; u.d.value.set((k ? 1.8 : 1) / this.w, 0); this.passa(this.sf, this.c); u.t.value = this.c.texture; u.d.value.set(0, (k ? 1.8 : 1) / this.h); this.passa(this.sf, this.b); } this.fi.uniforms.t.value = this.a.texture; this.fi.uniforms.s.value = this.b.texture; this.passa(this.fi, null); }
-}
+// ---- immagine finale: vedi finale.js ----
+export { Finale } from './finale.js';
+
+export const matPezzo = (c, o) => tinta(new T.MeshStandardMaterial(o), lin(c));

@@ -444,3 +444,6 @@ const scuderiaI = (A, p, w, d) => {
   A.qui(w, 1.8, 3, () => { box(-1.3, .9, 0, 2.6, .1, .1, LC); for (let i = 0; i < 3; i++) { box(-1.05 + i * .8, .95, .05, .5, .22, .5, [R, LE, BL][i]); cyl(-.8 + i * .8, 1.5, .1, .12, .12, .05, GI, 10); } }); A.posto(w - 1, 1.8, AC, 7); A.posto(2.5, 2.2, -AC, 6); A.posto(2.5, 4, .3, 4); for (const [x, y, z] of [[.6, 0, d - .6], [1.5, 0, d - .6], [1, .7, d - .6]]) { box(x - .42, y, z - .35, .84, .68, .7, 0xE3BC58); for (const e of [-.2, .15]) box(x + e, y, z - .36, .06, .7, .72, LE); } A.barile(w - .5, 3.7, TQ); for (const a of [0, .5]) cyl(w - .5, 0, 4.5 + a, .2, .15, .32, GR, 9);
 };
 export const STANZE = { teatro: teatroI, acquario: acquarioI, circo: circoI, bowling: bowlingI, salagiochi: salaI, discoteca: discoI, planetario: planetarioI, palestra: palestraI, maneggio: scuderiaI };
+
+// servono a grandi.js
+export { gradoni, recinto, rete, omino, cerchio, bandierine, lampadine, cassa, gobbe, porticina, buca, gomme, quad, cavallo, giraffa, elefante, leone, zebra, pinguino, fenicottero };

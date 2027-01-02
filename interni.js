@@ -4,10 +4,10 @@ import { Forma } from './motore.js';
 const W = 0xF3EFE6, LC = 0xC79A63, LE = 0x74492A, R = 0xC7202A, GI = 0xF6BE1E, BL = 0x1B62B8, VE = 0x3E9A3A, NE = 0x252A31, AR = 0xEE7B1E, RO = 0xF08FC0, GR = 0xB4BCC4, GS = 0x7C858E, AZ = 0x8FC7D9, VI = 0x7A3FA8, TQ = 0x29A7A0, CR = 0xFBEBCB, TE = 0xC8553D, PA = 0xE3BC58, VS = 0x1F6F35, CO = [R, GI, BL, VE, AR, VI, AZ, RO], PI = Math.PI, AC = PI / 2, LU = { g: -.9 };
 
 // ---- mobili e oggetti ----
-function attrezzi(F, P, v, w, tono, d) {
+export function attrezzi(F, P, v, w, tono, d) {
   let sp = 0; const A = { w, v, tono, specchio: s => { sp = s; } }, { box, cyl, sfe } = { box: (...a) => F.box(...a), cyl: (x, y, z, a, b, h, c, n, o) => o?.qc ? F.cyl(o.qc[0], o.qc[1] - h / 2, o.qc[2], a, b, h, c, n, { ...o, qc: undefined }) : F.cyl(x, y, z, a, b, h, c, n, o), sfe: (...a) => F.sfe(...a) };
   // qc nei cilindri = centro del disco, per ruote, oblò e orologi. qui: disegna f partendo da (x,z) girato di q; con lo specchio la stanza si ribalta
-  const qui = A.qui = (x, z, q, f, y = 0) => { const o = [F.ox, F.oy, F.oz, F.r]; if (sp) { x = w - x; q = (4 - q) % 4; } const s = sp; sp = 0; const p = F.mondo(x, y, z); F.at(p[0], p[1], p[2], (o[3] + q) % 4); F.og = (F.og || 0) + 1; f(); F.at(...o); sp = s; };
+  const qui = A.qui = (x, z, q, f, y = 0) => { const o = [F.ox, F.oy, F.oz, F.r]; if (sp) { x = w - x; q = (4 - q) % 4; } const s = sp; sp = 0; const p = F.mondo(x, y, z); F.at(p[0], p[1], p[2], (o[3] + q) % 4); F.og = (F.og || 0) + 1; F.apre?.(x, z, q, y); f(); F.chiude?.(); F.at(...o); sp = s; };
   const posto = A.posto = (x, z, ry = 0, posa = 0, y = 0, letto = 0) => { if (sp) { x = w - x; ry = -ry; } const q = F.mondo(x, y, z), p = { x: q[0], y: q[1], z: q[2], ry: ry + F.r * AC, posa }; if (letto) p.letto = 1; P.push(p); };
   const gambe = (W2, D2, h, c) => { for (const a of [-1, 1]) for (const b of [-1, 1]) box(a * (W2 / 2 - .1) - .06, 0, b * (D2 / 2 - .1) - .06, .12, h, .12, c); };
   A.sedia = (x, z, q, c = LC, siede = 1) => qui(x, z, q, () => { box(-.34, .5, -.34, .68, .12, .68, c); gambe(.7, .7, .5, c); box(-.34, .62, -.4, .68, .72, .12, c); if (siede) posto(0, 0, 0, 1, -.22); });
@@ -280,8 +280,9 @@ const municipio = (A, p, w, d) => {
 const funivia = (A, p, w, d) => {
   const { box, cyl } = A; A.banco(1, 1.4, 0, 1.8, R, 1); A.posto(1.5, 2.35, PI, 6); A.quadro(1, AZ, 1.5); A.qui(w - .9, 0, 0, () => { box(-.8, 0, .02, 1.6, .9, .5, GS); box(-.8, .88, .05, 1.6, .1, .5, NE, { q: [.3, 0, 0] }); for (const [a, c] of [[-.5, R], [-.25, GI], [0, VE]]) { cyl(a, .95, .3, .03, .03, .3, GR, 5); A.sfe(a, 1.28, .3, .07, c, {}, 1, 1, 1, 6, 4); } cyl(.45, 1.1, .05, .3, .3, .07, W, 14, { q: [AC, 0, 0], qc: [.45, 1.4, .08] }); box(.43, 1.4, .12, .04, .2, .04, R); }); A.posto(w - 1, 1.15, PI, 7); A.qui(w, d - 1.05, 3, () => { box(-.7, .9, 0, 1.4, .1, .12, LC); for (let i = 0; i < 4; i++) box(-.6 + i * .36, .05, .12, .12, 1.75, .06, [R, R, TQ, TQ][i], { q: [-.08, 0, 0] }); }); A.qui(.9, d, 2, () => { box(-.7, .4, .05, 1.4, .12, .45, LC); for (const a of [-.6, .45]) box(a, 0, .1, .15, .4, .35, NE); A.posto(-.3, .3, 0, 1, -.3); }); A.posto(w - 1.3, d - 1, -1.2, 4);
 };
-const altro = (A, p, w, d) => { A.scaffale(w / 2, 0, 0, w - .6); A.banco(w - 1.3, 2, 0, 2, A.tono); A.tapp(1.8, d - 1.6, 2.4, 1.8, A.tono, W); A.tondo(1.8, d - 1.6, .5); A.sedia(.95, d - 1.6, 1); A.sedia(2.65, d - 1.6, 3); A.pianta(w - .5, d - .5); A.posto(1.5, 1.2, PI, 7); };
+export const altro = (A, p, w, d) => { A.scaffale(w / 2, 0, 0, w - .6); A.banco(w - 1.3, 2, 0, 2, A.tono); A.tapp(1.8, d - 1.6, 2.4, 1.8, A.tono, W); A.tondo(1.8, d - 1.6, .5); A.sedia(.95, d - 1.6, 1); A.sedia(2.65, d - 1.6, 3); A.pianta(w - .5, d - .5); A.posto(1.5, 1.2, PI, 7); };
 
+export const TINTE = CO;
 export const STANZE = { casa, casa3: casa, villa, palazzina, torre, market, forno, bar, pizzeria, gelateria, fiori, libri, moda, giochi, zap, galleria, fattoria, fabbrica, porto, benzina, cinema, museo, scuola, ospedale, pompieri, polizia, municipio, funivia };
 export function arreda(F, id, S, piano, v = 0) {
   const P = [], [a, b, c, r] = S.o, w = S.w - .72, d = S.d - .72; F.at(a, b, c, r); const o = F.mondo(S.x + .36, S.y + .1, S.z + .36); F.at(o[0], o[1], o[2], r);

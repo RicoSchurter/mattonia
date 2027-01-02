@@ -63,7 +63,7 @@ function indietro(C, T) {
 }
 // una casella del tratto. Dà 1 se è stata posata o tolta adesso
 export function passo(C, T, a, b, t) {
-  ricorda(C, T, a, b); if (t === null) { if (gommaRo(C, T, a, b, ricorda)) return 1; const s = gia(C, T, a, b, null); if (!s) return 0; T.hh = s.h; T.py = C.pila(a, b).length > 1 || s.ponte ? s.y + .2 : T.py !== undefined ? s.y + .2 : undefined; return C.mettiStr(a, b, null, 0, 1, s.l); }
+  ricorda(C, T, a, b); if (t === null) { const s = gia(C, T, a, b, null); if (!s) return 0; if (s.ro && !s.l && gommaRo(C, T, a, b, ricorda)) return 1; T.hh = s.h; T.py = C.pila(a, b).length > 1 || s.ponte ? s.y + .2 : T.py !== undefined ? s.y + .2 : undefined; return C.mettiStr(a, b, null, 0, 1, s.l); }
   T.t = t; { const m = T.v.length, u = T.v[m - 2]; if (m > 1 && u.a === a && u.b === b && !T.fermo) { indietro(C, T); return 0; } } if (!T.v.length) { const d = DITO.s; T.s0 = d && d.a === a && d.b === b ? d : null; if (T.s0?.ponte && T.s0.h > 4) T.py = T.s0.y + .2; } const j = T.v.findIndex(v => v.a === a && v.b === b); if (j >= 0) { T.v.push({ a, b, nu: false, dup: j }); return 0; }
   if (C.pila(a, b).length) { T.v.push({ a, b, nu: false }); T.mod = 1; return 0; } const r = C.mettiStr(a, b, t, 0, 1); if (C.str.has(kk(a, b))) T.v.push({ a, b, nu: true }); return r;
 }

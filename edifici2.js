@@ -1,6 +1,6 @@
 // Negozi con marchi inventati, servizi, svago, arredo, pezzi, strade
 import { binariTram } from './tram.js';
-import { B, caso, Forma } from './motore.js';
+import { B, caso, Forma } from './motore.js'; import { chioma, semaforo as semaf } from './realismo.js';
 import { segna } from './strisce.js'; import { rifinisci, terra } from './bello_strade.js'; import { fin, lampione, panca, porta, scritta, uno } from './edifici.js';
 const W = 0xF3EFE6, R = 0xC7202A, BL = 0x1B62B8, VE = 0x3E9A3A, GI = 0xF6BE1E, AR = 0xEE7B1E, LE = 0x74492A, LC = 0xB07A45, GR = 0x8D949B, GC = 0xC6CBD0, NE = 0x252A31, VT = 0x86C9E8, TE = 0xC8553D, VS = 0x1F6F35, RO = 0xF08FC0, VI = 0x7A3FA8, TQ = 0x29A7A0, CR = 0xFBEBCB, BU = 0xFFF3D0, LU = 0xFFE2A8;
 const AC = 1.5708, sw = (x, y, z, k = .02) => ({ an: [4, x, y, z, k] });
@@ -14,7 +14,7 @@ const tenda = (F, x, y, z, w, a, b) => { const n = Math.round(w / .8), q = w / n
 const tettoP = (F, x, y, z, w, d, c, b = W) => { F.box(x - .12, y, z - .12, w + .24, .3, d + .24, c); for (const [a, e, f, g] of [[0, 0, w, .22], [0, d - .22, w, .22], [0, .22, .22, d - .44], [w - .22, .22, .22, d - .44]]) F.box(x + a, y + .3, z + e, f, .45, g, b); };
 const vaso = (F, x, y, z, c = VE) => { F.cyl(x, y, z, .3, .4, .5, TE, 10); F.sfe(x, y + .85, z, .48, c, sw(x, y, z), 1, 1.1, 1, 9, 6); };
 const siepe = (F, x, y, z, w, d) => { F.box(x, y, z, w, .75, d, VS, { r: .7 }); F.box(x + .08, y + .7, z + .08, Math.max(.1, w - .16), .16, Math.max(.1, d - .16), VE, { r: .7 }); };
-const alb = (F, x, y, z, c = 0x57B04A, s = 1) => { F.cyl(x, y, z, .17 * s, .14 * s, 1.3 * s, LE, 8); uno(F, () => { F.sfe(x, y + 2 * s, z, .95 * s, c, sw(x, y, z, .015), 1, 1, 1, 10, 7); F.sfe(x + .4 * s, y + 2.5 * s, z + .2 * s, .6 * s, c, sw(x, y, z, .015), 1, 1, 1, 9, 6); }); };
+const alb = (F, x, y, z, c = 0x57B04A, s = 1) => { F.cyl(x, y, z, .17 * s, .14 * s, 1.3 * s, LE, 8); chioma(F, x, y + 2.1 * s, z, 1.02 * s, 1.08 * s, c, sw(x, y, z, .015)); };
 // basi: lotto e prato coprono tutto il terreno, lastra sta giusto sotto l'edificio. Dopo, le misure partono dall'edificio
 const prato = (F, w, d, c = 0x66BB4C) => { F.box(.03, 0, .03, w - .06, .16, d - .06, c, { r: .7 }); F.at(...F._o); };
 const lotto = (F, w, d, c = GC) => { F.box(.03, 0, .03, w - .06, .28, d - .06, c); F.at(...F._o); };
@@ -211,9 +211,9 @@ export function strada(F, tipo, m, seme, ponte, arr = [], sf = 1, zb = 0, sq = 0
   for (const q of arr) { if (q.k === 'l') lamp(F, q.x, q.z); else { F.box(q.x - .36, .1, q.z - .36, .72, .16, .72, LE, D); alb2(F, q.x, .2, q.z, [0x57B04A, RO, 0xE39A2D][q.v]); } }
   if (ponte) for (const [b, x, z, w, d] of [[N, 0, -.1, 6, .3], [S, 0, 5.8, 6, .3], [O, -.1, 0, .3, 6], [E, 5.8, 0, .3, 6]]) if (!b) { F.box(x, .05, z, w, .9, d, ponte.c || W, D); for (let i = 0; i < 3; i++) w > d ? F.box(.75 + i * 2, .1, z - .06, .5, 1.2, .42, TE, D) : F.box(x - .06, .1, .75 + i * 2, .42, 1.2, .5, TE, D); }
 }
-function alb2(F, x, y, z, c) { const o = { d: 0, an: [4, x, y, z, .012] }; F.cyl(x, y, z, .12, .1, 1.5, LE, 6, { d: 0 }); F.sfe(x, y + 2.1, z, .85, c, o, 1, 1.1, 1, 9, 6); }
+function alb2(F, x, y, z, c) { const o = { d: 0, an: [4, x, y, z, .012] }; F.cyl(x, y, z, .12, .1, 1.5, LE, 6, { d: 0 }); const s = .93 + .16 * caso(x * 3.7, z * 1.9); chioma(F, x, y + 1.12 + s, z, .96 * s, 1.05 * s, c, o); }
 function lamp(F, x, z) { const k = F.k; lampione(F, x, .2, z); F.k = k; }
-function sem(F, x, z, i) { const D = { d: 0 }; F.cyl(x, .2, z, .07, .07, 2.5, NE, 6, D); F.box(x - .2, 1.9, z - .2, .4, 1.15, .4, NE, D); for (const [a, b] of [[0, .2], [0, -.2], [.2, 0], [-.2, 0]]) { const v = a ? 1 : 0; F.sfe(x + a, 2.8, z + b, .12, 0xFF2A1A, { d: 0, an: [9, 0, 0, 0, v] }, 1, 1, 1, 6, 4); F.sfe(x + a, 2.15, z + b, .12, 0x2BFF6A, { d: 0, an: [9, 0, 0, 0, v ? 0 : 1] }, 1, 1, 1, 6, 4); } }
+function sem(F, x, z, i) { return semaf(F, x, z); const D = { d: 0 }; F.cyl(x, .2, z, .07, .07, 2.5, NE, 6, D); F.box(x - .2, 1.9, z - .2, .4, 1.15, .4, NE, D); for (const [a, b] of [[0, .2], [0, -.2], [.2, 0], [-.2, 0]]) { const v = a ? 1 : 0; F.sfe(x + a, 2.8, z + b, .12, 0xFF2A1A, { d: 0, an: [9, 0, 0, 0, v] }, 1, 1, 1, 6, 4); F.sfe(x + a, 2.15, z + b, .12, 0x2BFF6A, { d: 0, an: [9, 0, 0, 0, v ? 0 : 1] }, 1, 1, 1, 6, 4); } }
 // ---- lotto ordinato attorno a ogni edificio ----
 export function piazzola(F, w, d, t, px, pz) {
   if (t === 'n') return; const k = 0xE4E0D6; if (t === 'p0') { F.box(0, 0, 0, w, .12, d, 0xD5D2CA, { r: .6 }); for (const [a, b, c, e] of [[0, 0, w, .22], [0, 0, .22, d], [w - .22, 0, .22, d]]) F.box(a, .04, b, c, .16, e, k); return; } if (t === 'g') { F.box(0, 0, 0, w, .14, d, 0x72C65A, { r: .7 }); F.box(px - .9, .02, pz - .4, 1.8, .16, d - pz + .38, 0xDCCFB4, { r: .7 }); } else { F.box(0, 0, 0, w, .14, d, 0xD5D2CA, { r: .6 }); for (let x = 0; x < w; x += 3) for (let z = (x / 3 % 2) * 3; z < d; z += 6) F.box(x + .05, .03, z + .05, 2.9, .13, 2.9, 0xC8C4BA, { r: .6 }); }

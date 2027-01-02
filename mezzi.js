@@ -2,7 +2,7 @@
 // Su strada guida vita.js (precedenze, semafori, pedoni): qui si decide solo dove andare e quando fermarsi
 import { U, B, Forma, Attori, Via } from './motore.js';
 import { LOT, H, alt, acquaA, acque, pelo, dk, k2, lotti } from './mondo.js';
-import { DEF } from './dati.js'; import { prossima, quante } from './linee.js';
+import { DEF } from './dati.js'; import { ruota } from './realismo.js'; import { prossima, quante } from './linee.js';
 import { gente, COSE as K } from './corpi.js'; import { Tram } from './tram.js';
 const R = 0xC7202A, W = 0xF3EFE6, GI = 0xF6BE1E, NE = 0x252A31, BL = 0x1B62B8, VE = 0x3E9A3A, AR = 0xEE7B1E, TQ = 0x29A7A0, VT = 0x86C9E8, GC = 0xC6CBD0, GR = 0x8D949B, LE = 0x74492A, LC = 0xB07A45, RO = 0xF08FC0, CR = 0xFFF3D0, X1 = 0xffffff;
 const PI = Math.PI, { min, max, abs, hypot, sin, cos, atan2, random, floor, sign } = Math, cas = a => a[floor(random() * a.length)], rnd = (a, b) => a + random() * (b - a), ang = (a, b) => ((a - b) % (PI * 2) + PI * 3) % (PI * 2) - PI, lim = (v, a, b) => v < a ? a : v > b ? b : v, sk = (a, b) => a + ',' + b, LATI = [[0, -1], [1, 0], [0, 1], [-1, 0]];
@@ -33,7 +33,7 @@ function gMono() {
 }
 // bus 0 · rifiuti 1 · consegne 2 · gelati 3 · lampeggiante 4. Le ruote sono uguali per tutti
 function gStrada() {
-  const F = nuova(), r = .42; for (const x of [-.86, .86]) for (const z of [-1.75, 1.75]) { const an = [15, x, r, z, 0]; F.cyl(x, r - .14, z, r, r, .28, NE, 16, { s: 0, an, q: [0, 0, PI / 2], r: .8 }); F.box(x - .16, r - .05, z - .26, .32, .1, .52, GC, { s: 0, an }); F.box(x - .16, r - .26, z - .05, .32, .52, .1, GC, { s: 0, an }); }
+  const F = nuova(), r = .42; for (const x of [-.86, .86]) for (const z of [-1.75, 1.75]) { ruota(F, x, z, r); continue; const an = [15, x, r, z, 0]; F.cyl(x, r - .14, z, r, r, .28, NE, 16, { s: 0, an, q: [0, 0, PI / 2], r: .8 }); F.box(x - .16, r - .05, z - .26, .32, .1, .52, GC, { s: 0, an }); F.box(x - .16, r - .26, z - .05, .32, .52, .1, GC, { s: 0, an }); }
   const fari = (n, z0, z1, y) => { for (const x of [-.72, .4]) { F.box(x, y, z1 - .05, .32, .22, .1, 0xFFF6DD, p(n, 0, { g: 3.2 })); F.box(x, y, z0 - .05, .32, .2, .1, 0xE02418, p(n, 0, { g: 2.6 })); } F.box(-.3, y - .12, z1 - .03, .6, .12, .08, NE, p(n)); };
   // autobus: muso tondo, fascia chiara, due porte sulla destra (-x)
   let b = (s, o) => p(0, s, o); F.box(-.92, .3, -2.96, 1.84, .32, 5.92, NE, b()); F.box(-.96, .58, -2.98, 1.92, .78, 5.96, X1, b(1)); F.box(-.9, 1.36, -2.9, 1.8, .92, 5.8, VT, b(0, { r: .05, g: .75 })); F.box(-.975, 1.16, -3, 1.95, .14, 6, W, b()); for (const x of [-.95, .85]) for (const z of [-2.98, -1.35, .55, 1.2, 2.86]) F.box(x, 1.36, z, .1, .92, .12, X1, b(1)); F.box(-.97, 2.26, -3, 1.94, .2, 6, W, b()); F.box(-.84, 2.46, -2.7, 1.68, .12, 5.3, X1, b(1)); F.box(-.5, 2.58, -1.9, 1, .22, 1.5, GC, b()); for (const z of [.2, 1.2, 2.1]) F.bott(-.4, 2.58, z, X1, b(1)), F.bott(.4, 2.58, z, X1, b(1));

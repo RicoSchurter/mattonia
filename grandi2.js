@@ -2,13 +2,13 @@
 import { caso } from './motore.js';
 import { insegna, porta2, vetrina, vetrinaL, tettoP, vaso, siepe, alb, prato, lotto, piscina } from './edifici2.js';
 import { fin, lampione, panca, uno } from './edifici.js';
-import * as E4 from './edifici4.js';
+import * as E4 from './edifici4.js'; import { gomma } from './realismo.js';
 const { recinto, rete, omino, cassa, giraffa, elefante, leone, zebra, pinguino, fenicottero, cerchio, gradoni } = E4;
 const W = 0xF3EFE6, R = 0xC7202A, BL = 0x1B62B8, VE = 0x3E9A3A, GI = 0xF6BE1E, AR = 0xEE7B1E, LE = 0x74492A, LC = 0xB07A45, GR = 0x8D949B, GC = 0xC6CBD0, NE = 0x252A31, VT = 0x86C9E8, VS = 0x1F6F35, RO = 0xF08FC0, VI = 0x7A3FA8, TQ = 0x29A7A0, BU = 0xFFF3D0, LU = 0xFFE2A8, AZ = 0x4FB4E8, SA = 0xE7D39A, SP = 0xDCCFB4, CR = 0xFBEBCB, TE = 0xC8553D;
 const PI = Math.PI, AC = PI / 2, VV = [R, GI, TQ, AR, VI, VE, BL, RO], { cos, sin, atan2, hypot, floor, round, max } = Math;
 const tz = (F, x, y, z, r1, r2, l, c, s = 16, o = {}) => F.cyl(x, y - l / 2, z + l / 2, r1, r2, l, c, s, { q: [AC, 0, 0], ...o });
 const alberi = (F, L, y = .1) => L.forEach(([x, z, s = 1, k], i) => alb(F, x, y, z, k ?? [0x57B04A, 0x3E9A3A, 0x8CCB45, 0x6CBB3C][i % 4], s));
-export const auto = (F, x, z, c, a = 0, y = .28) => uno(F, () => { const o = { q: [0, a, 0], qc: [x, y, z] }; for (const e of [-.86, .62]) for (const k of [-1.15, .65]) F.box(x + e, y, z + k, .24, .5, .5, NE, o); F.box(x - .8, y + .24, z - 1.6, 1.6, .5, 3.2, c, o); F.box(x - .7, y + .74, z - 1, 1.4, .5, 1.7, VT, { ...o, r: .05 }); F.box(x - .74, y + 1.22, z - .95, 1.48, .12, 1.6, c, o); for (const e of [-.65, .35]) F.box(x + e, y + .42, z + 1.56, .3, .2, .1, BU, { ...o, g: 1.6 }); });
+export const auto = (F, x, z, c, a = 0, y = .28) => uno(F, () => { const o = { q: [0, a, 0], qc: [x, y, z] }; for (const e of [-.72, .72]) for (const k of [-.95, .95]) gomma(F, x, y, z, a, e, k, .27); F.box(x - .8, y + .24, z - 1.6, 1.6, .5, 3.2, c, o); F.box(x - .7, y + .74, z - 1, 1.4, .5, 1.7, VT, { ...o, r: .05 }); F.box(x - .74, y + 1.22, z - .95, 1.48, .12, 1.6, c, o); for (const e of [-.65, .35]) F.box(x + e, y + .42, z + 1.56, .3, .2, .1, BU, { ...o, g: 1.6 }); });
 export const posteggio = (F, x, z, n, d = 4.2, y = .28) => uno(F, () => { for (let i = 0; i <= n; i++) F.box(x + i * 2.5 - .05, y, z, .1, .04, d, W); });
 
 // ---- aeroporto ----

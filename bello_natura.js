@@ -1,5 +1,6 @@
 // Alberi con il tronco di legno, fiori con il gambo, animali con occhi, naso, criniera, becco.
 // I pezzi arrivano di un colore solo: qui ogni triangolo può prendere un colore suo, che resta fisso quando si cambia il colore della chioma o del pelo.
+import { nucleo } from './realismo.js';
 const { abs, hypot, max, sin, cos, PI } = Math;
 const LE = 0x7A5230, TERRA = 0x5F452B, NE = 0x1D2127, W = 0xF6F3EA, AR = 0xEE8A1E, RO = 0xE58C93, R = 0xD02630, GI = 0xF6C12E, VE = 0x3F8F3C;
 // c(x, y, z, r): colore del triangolo con quel centro (undefined = resta quello scelto). o: occhi e nasi [y, z, raggio, colore] sui due lati; f: palline [x, y, z, raggio, colore]; g: come o ma solo dal lato destro
@@ -38,7 +39,7 @@ export function dipingi(Z, lin) {
     col.forEach((c, t) => { if (c == null) return; for (let j = 0; j < 3; j++) { const a = I[t * 3 + j]; if (!usato[a] && (fx[a] === -1 || fx[a] === c)) { fx[a] = c; continue; } const kk = a + '|' + c; let b = gia.get(kk); if (b === undefined) { b = p.length / 3; p.push(p[a * 3], p[a * 3 + 1], p[a * 3 + 2]); n.push(n[a * 3], n[a * 3 + 1], n[a * 3 + 2]); fx.push(c); gia.set(kk, b); } I[t * 3 + j] = b; } });
     const palla = (x, y, d, r, c, sx = 1, sz = 1) => { const b = p.length / 3; for (const v of B.p) { p.push(x + v[0] * r * sx, y + v[1] * r, d + v[2] * r * sz); n.push(...v); fx.push(c); } for (const i of B.i) I.push(b + i); };
     for (const [y, d, r, c, piu = 0] of q.o || []) for (const s of [-1, 1]) { const x = fuori(z, y, d, s); if (x !== null) palla(x + s * piu, y, d, r, c, .55); } for (const [y, d, r, c] of q.g || []) { const x = fuori(z, y, d, 1); if (x !== null) palla(x, y, d, r, c, .55); } for (const [x, y, d, r, c] of q.f || []) palla(x, y, d, r, c);
-    if (col.includes(null)) { const K = I.filter((_, i) => col[Math.floor(i / 3)] !== null); I.length = 0; I.push(...K); } const C = new Float32Array(fx.length * 3), S = new Uint8Array(fx.length); fx.forEach((c, i) => { if (c < 0) return; const l = lin(c); S[i] = 1; C[i * 3] = l.r; C[i * 3 + 1] = l.g; C[i * 3 + 2] = l.b; }); z.p = new Float32Array(p); z.n = new Float32Array(n); z.i = new Uint16Array(I); z.fx = S; z.cx = C;
+    nucleo(k, p, n, fx, I); if (col.includes(null)) { const K = I.filter((_, i) => col[Math.floor(i / 3)] !== null); I.length = 0; I.push(...K); } const C = new Float32Array(fx.length * 3), S = new Uint8Array(fx.length); fx.forEach((c, i) => { if (c < 0) return; const l = lin(c); S[i] = 1; C[i * 3] = l.r; C[i * 3 + 1] = l.g; C[i * 3 + 2] = l.b; }); z.p = new Float32Array(p); z.n = new Float32Array(n); z.i = new Uint16Array(I); z.fx = S; z.cx = C;
   } catch (e) { console.warn('natura', k, e); } } return Z;
 }
 // dentro una costruzione (modelli salvati): i vertici appena messi prendono il loro colore fisso

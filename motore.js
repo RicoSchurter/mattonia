@@ -1,5 +1,5 @@
 // Motore: geometrie a mattoncino, materiali animati, attori, effetti di luce
-import { vedi } from './vedi.js'; import * as T from 'three'; import { ordina, daLontano } from './sfoltisci.js'; import { dipingi, ricolora, tinta } from './bello_natura.js';
+import { vedi } from './vedi.js'; import { pianta, LAMPA, FOGLIA, VETRO, ombraLeggera } from './realismo.js'; import * as T from 'three'; import { ordina, daLontano } from './sfoltisci.js'; import { dipingi, ricolora, tinta } from './bello_natura.js';
 export const B = 1.2;                       // altezza di un mattone (1 = un bottoncino di lato)
 // t tempo, n notte, g grigio, ora 0-24, ba strade bagnate, nu ombre di nuvola
 export const U = { t: { value: 0 }, n: { value: 0 }, g: { value: 0 }, ora: { value: 12 }, ba: { value: 0 }, nu: { value: 0 } };
@@ -73,6 +73,7 @@ export class Forma {
     return this;
   }
   sfe(x, y, z, r, c, o, sx = 1, sy = 1, sz = 1, S = 12, R = 8) {
+    if (o && r > .19 && pianta(this, x, y, z, r, c, o, sx, sy, sz, S, R)) return this;
     this.ini(c, o); this.cx = x; this.cy = y; this.cz = z; const b = this.b;
     for (let j = 0; j <= R; j++) { const t = j / R * Math.PI, st = Math.sin(t), ct = Math.cos(t); for (let i = 0; i <= S; i++) { const a = i / S * 6.28318, nx = Math.cos(a) * st, nz = Math.sin(a) * st; this.vert(x + nx * r * sx, y + ct * r * sy, z + nz * r * sz, nx, ct, nz); } }
     for (let j = 0; j < R; j++) for (let i = 0; i < S; i++) { const a = b + j * (S + 1) + i, d = a + S + 1; this.i.push(a, a + 1, d, a + 1, d + 1, d); } return this;
@@ -126,10 +127,10 @@ if(c<.13&&g<.995){l*=.74+.13*sin(uT*1.9+h*90.)*sin(uT*.83+h*37.)+.07*sin(uT*3.7+
 function innesta(m, uB, prof, uC = SEMPRE) {
   m.onBeforeCompile = s => {
     aria(s); s.uniforms.uN = U.n; s.uniforms.uB = uB; s.uniforms.uC = uC; s.uniforms.uO = U.ora; s.uniforms.uCa = FINE_CASE; s.uniforms.uSp = SPENTI; s.uniforms.uBa = U.ba;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + TESTA + (prof ? '' : LUCE)).replace('#include <begin_vertex>', 'vec3 transformed=anima(position);vH=vec4(position,normal.y);vM=vec4(aM.xy,' + (prof ? '0.,0.);' : 'luce());if(aM.x==0.){vec2 pq=(modelMatrix*vec4(position,1.)).xz;vColor.rgb*=(1.-uNu*nube(pq))*(.955+.09*fract(sin(aM.z*12.9898+aM.y*4.)*437.58));}') + 'if(aM.w>8.5&&aM.w<9.5)vM.x=((mod(uT,12.)<6.)==(aP.w<.5))?-1.8:0.;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nif(aM.w>.5&&aM.w<3.5)objectNormal=gira(objectNormal,aM.w,uT*aP.w);if(aM.w>9.5&&aM.w<10.5)objectNormal=treno(position,objectNormal,1.);');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + TESTA + (prof ? '' : LUCE)).replace('#include <begin_vertex>', 'vec3 transformed=anima(position);vH=vec4(position,normal.y);vM=vec4(aM.xy,' + (prof ? '0.,0.);' : 'luce());if(aM.x==0.){vec2 pq=(modelMatrix*vec4(position,1.)).xz;vColor.rgb*=(1.-uNu*nube(pq))*(.955+.09*fract(sin(aM.z*12.9898+aM.y*4.)*437.58));}') + (prof ? '' : LAMPA + FOGLIA)).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nif(aM.w>.5&&aM.w<3.5)objectNormal=gira(objectNormal,aM.w,uT*aP.w);if(aM.w>9.5&&aM.w<10.5)objectNormal=treno(position,objectNormal,1.);');
     s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec4 vH;uniform float uC;\nvoid main() {if(vH.y>uC)discard;');
-    if (!prof) vedi(s, uB !== SEMPRE); if (!prof) s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vM;uniform float uBa;float pz(vec2 p){return sin(p.x*.9+1.6*sin(p.y*.47))+sin(p.y*1.1+1.4*sin(p.x*.61+1.));}').replace('#include <roughnessmap_fragment>', `float roughnessFactor=vM.y;
-if(uBa>.01&&vH.w>.9&&vM.x==0.){float po=step(vH.y,4.6)*smoothstep(1.02,1.12,pz(vH.xz*1.15)*.68+uBa*.36)*smoothstep(.15,.5,uBa);roughnessFactor=mix(mix(roughnessFactor,.24,uBa*.7),.03,po);diffuseColor.rgb*=1.-.2*uBa-.5*po*(1.-po);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.38,.49),po*.55);}`).replace('#include <emissivemap_fragment>', `float gg=vM.x;if(gg>0.&&gg<=1.)diffuseColor.rgb*=1.-min(1.,gg*vM.z*1.3)*.85;if(gg>0.&&gg<=1.)totalEmissiveRadiance+=(vM.w>1.5?vec3(.56,.58,.72):mix(vec3(1.,.4,.085),vec3(1.,.49,.15),vM.w))*gg*vM.z*1.45;else if(gg>1.)totalEmissiveRadiance+=mix(vColor*vColor,vec3(1.,.5,.12),step(.55,min(vColor.r,min(vColor.g,vColor.b*1.3))))*(gg-1.)*vM.z*1.25;else if(gg<0.)totalEmissiveRadiance-=vColor*gg;`);
+    if (!prof) { vedi(s, uB !== SEMPRE); s.fragmentShader = s.fragmentShader.replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + VETRO); } if (!prof) s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vM;uniform float uBa;float pz(vec2 p){return sin(p.x*.9+1.6*sin(p.y*.47))+sin(p.y*1.1+1.4*sin(p.x*.61+1.));}').replace('#include <roughnessmap_fragment>', `float roughnessFactor=vM.y;
+if(uBa>.01&&vH.w>.9&&vM.x==0.){float po=step(vH.y,4.6)*smoothstep(1.02,1.12,pz(vH.xz*1.15)*.68+uBa*.36)*smoothstep(.15,.5,uBa);roughnessFactor=mix(mix(roughnessFactor,.24,uBa*.7),.03,po);diffuseColor.rgb*=1.-.2*uBa-.5*po*(1.-po);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.38,.49),po*.55);}`).replace('#include <emissivemap_fragment>', `float gg=vM.x,lv=1.;if(vM.y<.105&&abs(vH.w)<.5&&gg>=0.&&gg<=1.)lv=vetro(diffuseColor.rgb,totalEmissiveRadiance,normal,vViewPosition,1.-.9*vM.z*step(.01,gg),1.2);if(gg>0.&&gg<=1.)diffuseColor.rgb*=1.-min(1.,gg*vM.z*1.3)*.85;if(gg>0.&&gg<=1.)totalEmissiveRadiance+=(vM.w>1.5?vec3(.56,.58,.72):mix(vec3(1.,.4,.085),vec3(1.,.49,.15),vM.w))*gg*vM.z*1.45*lv;else if(gg>1.)totalEmissiveRadiance+=mix(vColor*vColor,vec3(1.,.5,.12),step(.55,min(vColor.r,min(vColor.g,vColor.b*1.3))))*(gg-1.)*vM.z*1.25;else if(gg<0.)totalEmissiveRadiance-=vColor*gg;`);
   }; m.customProgramCacheKey = () => prof ? 'prof' : 'stat'; return m;
 }
 let M0, D0;
@@ -141,7 +142,7 @@ export function parte(d, da, a, tin) {
 export function malla(geo, uB, uC) {
   let m, d; if (uB) { m = innesta(new T.MeshStandardMaterial({ vertexColors: true }), uB, 0, uC); d = innesta(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }), uB, 1, uC); }
   else { M0 ||= innesta(new T.MeshStandardMaterial({ vertexColors: true }), SEMPRE); D0 ||= innesta(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }), SEMPRE, 1); m = M0; d = D0; }
-  const q = new T.Mesh(geo, m); q.customDepthMaterial = d; q.castShadow = q.receiveShadow = true; q.userData.uB = uB; if (geo.nf) q.onBeforeRender = daLontano; return q;
+  const q = new T.Mesh(geo, m); q.customDepthMaterial = d; q.castShadow = q.receiveShadow = true; q.userData.uB = uB; if (geo.nf) { q.onBeforeRender = daLontano; q.onBeforeShadow = ombraLeggera; } return q;
 }
 export function posa(q) { q.material.dispose(); q.customDepthMaterial.dispose(); const t = malla(q.geometry); q.material = t.material; q.customDepthMaterial = t.customDepthMaterial; q.userData.uB = null; }
 
@@ -157,7 +158,7 @@ float a=sin(f+(sin1?3.1416:0.))*m*(o==5.?1.5:.8);vec3 q=p;if(o==2.&&!sin1)return
 function innestaA(m, prof) {
   m.onBeforeCompile = s => {
     aria(s); s.uniforms.uN = U.n; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + TA).replace('#include <begin_vertex>', 'vec3 transformed=arto(position);vM=aM.xy;if(aM.w>8.5&&aM.w<9.5)transformed=chioma(transformed);' + (prof ? '' : 'if(instanceMatrix[3].y<22.&&aM.x==0.)vColor.rgb*=1.-uNu*nube(instanceMatrix[3].xz);'));
-    if (!prof) { vedi(s); s.vertexShader = s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\nif(aM.z>3.5)vColor=i4;else if(aM.z>2.5)vColor=i3;else if(aM.z>1.5)vColor=i2;else if(aM.z>.5)vColor=i1;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vM;uniform float uN;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vM.y;').replace('#include <emissivemap_fragment>', 'if(vM.x>1.)totalEmissiveRadiance+=vColor*(vM.x-1.)*uN*1.6;else if(vM.x>0.)totalEmissiveRadiance+=vec3(1.,.45,.12)*vM.x*uN*.9;'); }
+    if (!prof) { vedi(s); s.fragmentShader = s.fragmentShader.replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + VETRO); s.vertexShader = s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\nif(aM.z>3.5)vColor=i4;else if(aM.z>2.5)vColor=i3;else if(aM.z>1.5)vColor=i2;else if(aM.z>.5)vColor=i1;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vM;uniform float uN;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vM.y;').replace('#include <emissivemap_fragment>', 'if(vM.y<.06&&vM.x<=1.)vetro(diffuseColor.rgb,totalEmissiveRadiance,normal,vViewPosition,1.-.9*uN,.7);if(vM.x>1.)totalEmissiveRadiance+=vColor*(vM.x-1.)*uN*1.6;else if(vM.x>0.)totalEmissiveRadiance+=vec3(1.,.45,.12)*vM.x*uN*.9;'); }
   }; m.customProgramCacheKey = () => prof ? 'aprof' : 'att'; return m;
 }
 let MA, DA; const _m = new T.Matrix4(), _q = new T.Quaternion(), _e = new T.Euler(), _v = new T.Vector3(), _s = new T.Vector3();

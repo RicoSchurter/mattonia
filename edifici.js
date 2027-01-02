@@ -1,5 +1,5 @@
 // Edifici e strutture: ogni funzione disegna su una Forma, fronte verso +z
-import { B, caso, Forma } from './motore.js';
+import { B, caso, Forma } from './motore.js'; import { davanzale, fronde } from './realismo.js';
 const W = 0xF3EFE6, R = 0xC7202A, BL = 0x1B62B8, VE = 0x3E9A3A, GI = 0xF6BE1E, AR = 0xEE7B1E, LE = 0x74492A, LC = 0xB07A45, GR = 0x8D949B, GC = 0xC6CBD0, NE = 0x252A31, VT = 0x86C9E8, TE = 0xC8553D, MA = 0x6D1F2B, VS = 0x1F6F35;
 const acc = (F, x, y, z) => caso(x * 3.1 + F.ox, y * 5.3 + z + F.oz) > .3 ? .75 + caso(x, z + y) * .25 : 0;
 // più scatole che si posano insieme: nel cantiere contano come un pezzo solo
@@ -11,7 +11,7 @@ export function fin(F, x, y, z, w, h, l = 0, c = W, fiori) {
   const g = acc(F, x, y, z), X = l % 2, v = l < 2;
   const q = (a, yy, fu, de, ww, hh, col, o) => { const p = v ? -de : -fu; X ? F.box(x + p, yy, z - ww / 2 + a, fu + de, hh, ww, col, o) : F.box(x - ww / 2 + a, yy, z + p, ww, hh, fu + de, col, o); };
   q(0, y - .1, .1, .39, w + .24, h + .2, c); q(0, y, .14, .41, w, h, VT, { g, r: .06 }); uno(F, () => { q(0, y, .165, .43, .07, h, c); q(0, y + h * .55, .17, .435, w, .07, c); }); q(0, y - .2, .27, 0, w + .4, .12, c);
-  if (fiori && l === 0) uno(F, () => { for (let i = 0; i < 4; i++) F.sfe(x - w / 2 + .15 + i * (w - .3) / 3, y + .02, z + .21, .17, [R, GI, 0xF08FC0, W][Math.floor(caso(i + x, z) * 4)], {}, 1, 1, 1, 7, 5); });
+  if (fiori && l === 0) davanzale(F, x, y, z, w, [R, GI, 0xF08FC0, W]);
 }
 // porta di legno o di servizio; dz = 1 fronte, -1 retro
 export function porta(F, x, y, z, c = LE, dz = 1) {
@@ -29,7 +29,7 @@ const camino = (F, x, y, z) => { F.box(x - .5, y, z - .5, 1, 1.9, 1, TE, { r: .6
 export function lampione(F, x, y, z) { F.cyl(x, y, z, .3, .24, .3, NE, 10); F.cyl(x, y + .3, z, .09, .07, 3.2, NE, 8); F.box(x - .3, y + 3.45, z - .3, .6, .1, .6, NE); F.cyl(x, y + 3.52, z, .2, .28, .5, 0xFFE2A8, 8, { g: 2.6 }); F.cyl(x, y + 4.02, z, .36, .05, .25, NE, 8); F.luci.push(F.mondo(x, y, z)); }
 export function panca(F, x, y, z, r) { const q = (a, b, c, w, h, d, k) => r ? F.box(x + c, y + b, z + a, d, h, w, k) : F.box(x + a, y + b, z + c, w, h, d, k); const pie = a => { q(a, 0, 0, .14, .45, .6, NE); q(a, .45, -.12, .14, .72, .08, NE); }; if (F.slot) { pie(.18); pie(1.88); } else { uno(F, () => pie(.18)); uno(F, () => pie(1.88)); } q(0, .42, 0, 2.2, .1, .28, LC); q(0, .42, .34, 2.2, .1, .28, LC); q(0, .72, -.1, 2.2, .18, .09, LC); q(0, .98, -.14, 2.2, .18, .09, LC); }
 function staccionata(F, x, y, z, n, r) { for (let i = 0; i < n; i++) { r ? F.box(x, y, z + i * .6, .1, .85, .34, W) : F.box(x + i * .6, y, z, .34, .85, .1, W); } r ? F.box(x - .05, y + .4, z, .1, .14, n * .6, W) : F.box(x, y + .4, z - .05, n * .6, .14, .1, W); }
-export function palma(F, x, y, z, h = 4.5) { const k = caso(x, z) * .5 - .25; for (let i = 0; i < 7; i++) F.cyl(x + k * i * .28, y + i * h / 7, z, .3 - i * .015, .22, h / 7, i % 2 ? LC : LE, 8); const X = x + k * 1.9, Y = y + h; for (let i = 0; i < 7; i++) { const a = i * .898, C = Math.cos(a), S = Math.sin(a), sw = { an: [4, x, y, z, .012] }; F.box(X + C * .9 - .9, Y + .05, z + S * .9 - .22, 1.8, .1, .44, VE, { q: [0, -a, .12], ...sw }); F.box(X + C * 2.3 - .75, Y - .28, z + S * 2.3 - .17, 1.5, .09, .34, 0x57B04A, { q: [0, -a, -.5], ...sw }); } for (let i = 0; i < 3; i++) F.sfe(X + Math.cos(i * 2) * .3, Y - .15, z + Math.sin(i * 2) * .3, .2, LE, {}, 1, 1, 1, 7, 5); }
+export function palma(F, x, y, z, h = 4.5) { const k = caso(x, z) * .5 - .25; for (let i = 0; i < 7; i++) F.cyl(x + k * i * .28, y + i * h / 7, z, .3 - i * .015, .22, h / 7, i % 2 ? LC : LE, 8); const X = x + k * 1.9, Y = y + h; fronde(F, X, Y, z, { an: [4, x, y, z, .012] }); for (let i = 0; i < 0; i++) { const a = i * .898, C = Math.cos(a), S = Math.sin(a), sw = { an: [4, x, y, z, .012] }; F.box(X + C * .9 - .9, Y + .05, z + S * .9 - .22, 1.8, .1, .44, VE, { q: [0, -a, .12], ...sw }); F.box(X + C * 2.3 - .75, Y - .28, z + S * 2.3 - .17, 1.5, .09, .34, 0x57B04A, { q: [0, -a, -.5], ...sw }); } for (let i = 0; i < 3; i++) F.sfe(X + Math.cos(i * 2) * .3, Y - .15, z + Math.sin(i * 2) * .3, .2, LE, {}, 1, 1, 1, 7, 5); }
 const siepe = (F, x, y, z, w, d) => { F.box(x, y, z, w, .75, d, VS, { r: .7 }); F.box(x + .08, y + .7, z + .08, w - .16, .16, d - .16, VE, { r: .7 }); };
 const vaso = (F, x, y, z, c = VE) => { F.cyl(x, y, z, .3, .4, .5, TE, 10); F.sfe(x, y + .85, z, .48, c, { an: [4, x, y, z, .02] }, 1, 1.1, 1, 9, 6); };
 

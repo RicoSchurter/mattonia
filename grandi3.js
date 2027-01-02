@@ -79,3 +79,6 @@ export const NUOVI3 = [
   ['montagneg', 'montagne', 48, 30, 25, montagneg, 10300, { r: 390, s: { svago: 62 } }], ['galleriag', 'galleria', 42, 30, 21, galleriag, 9600, { w: 42, d: 30, pad: 'n', r: 440, s: { cibo: 34, svago: 44 } }], ['universitag', 'universita', 42, 30, 21, universitag, 9900, { s: { istruzione: 120 } }],
   ['granog', 'grano', 30, 24, 15, granog, 120, { r: 34, s: { cibo: 16, natura: 5 } }], ['girasolig', 'girasoli', 30, 24, 15, girasolig, 140, { r: 32, s: { natura: 16 } }], ['lavandag', 'lavanda', 30, 24, 15, lavandag, 480, { r: 38, s: { natura: 20 } }],
 ];
+
+// servono a misure*.js
+export { trattore, spaventa, dentro };

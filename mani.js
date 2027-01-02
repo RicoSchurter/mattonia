@@ -99,7 +99,7 @@ export class Mani {
   }
   // chiamata alla fine di prova(): una riga chiara e un pulsante solo
   provato() { this.dico(); this.unoSolo(); if (this.k.sel) this.p.prezzo(); }
-  unoSolo() { if (!this.k.sel || this.qua.hidden || !this.casa) return; const t = this.P?.length > 1, q = $('mano'); if (q.hidden === t) return; q.hidden = t; $('met2').classList.toggle('due', !t); $('metti').textContent = t ? 'Mettile qui' : 'Subito fatto'; }
+  unoSolo() { if (!this.k.sel || this.qua.hidden || !this.casa) return; const t = this.P?.length > 1, q = $('mano'); if (q.hidden === t) return; q.hidden = t; $('met2').classList.toggle('due', !t); $('metti').textContent = t ? 'Mettile qui' : 'Metti qui'; }
   dico() {
     const { k } = this, { G, gh, sel: d } = k, a = $('aiuto'), B_ = (t, f) => { this.az = f || null; this.fix.hidden = !f; if (f) this.fix.textContent = t; }; if (!gh || !inMano(d)) { const no = a.classList.contains('mal'); this.sta.classList.toggle('no', no); this.ico.hidden = !gh; if (gh) this.ico.innerHTML = no ? NO : SI; this.tanti(null); this.te.count = 0; return B_(); }
     const r = gh.ok || {}, ok = !!r.ok, dice = t => { a.textContent = t; }; this.sta.classList.toggle('no', !ok); this.ico.hidden = false; this.ico.innerHTML = ok ? SI : NO; this.P = this.L = null; this.attesa = 0;

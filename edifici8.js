@@ -380,3 +380,6 @@ ed('osservatorio', 'Osservatorio', 'lavoro', 780, 12, 12, 6, F => {
 
 export const NUOVI = N;
 export const STANZE = STZ;
+
+// servono a misure*.js
+export { camion, cont, zocc, traliccio, fulmine, tet, ruote };

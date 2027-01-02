@@ -42,7 +42,7 @@ export function saldo(V) {
 }
 // prima di entrare o di pagare: il posto c'è ancora ed è ancora lì?
 export function svanito(V, p) {
-  const m = p.meta, o = m?.o; if (!o || p.tur) return false; if (V.C.ogg.includes(o)) { if (!m.int) return false; const f = V.fronteDi(o); if (hypot(f.px - m.x, f.pz - m.z) < 7 || !V.C.ogg.includes(o) || o.t === 'fattoria') return false; }
+  const m = p.meta, o = m?.o; if (!o || p.tur) return false; if (V.C.ogg.includes(o)) { if (!m.int) return false; const f = V.fronteDi(o); if (hypot(f.px - m.x, f.pz - m.z) < 7 || !V.C.ogg.includes(o) || /^fattoriag?$/.test(o.t)) return false; }
   p.rotta = null; ferma(V, p); return true;
 }
 

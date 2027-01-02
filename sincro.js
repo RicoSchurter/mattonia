@@ -23,7 +23,7 @@ class Errore extends Error { constructor(tipo, m) { super(m || tipo); this.tipo 
 
 // da un'altra versione della stessa isola si tengono sempre le monete guadagnate qui e le stelle delle zone
 const soldiDi = s => { try { return +JSON.parse(s).s || 0; } catch { return 0; } };
-function fondi(e, mio, m) { try { const a = JSON.parse(e.s), b = JSON.parse(mio); let c = 0; for (const k of ['zo', 'zd']) { const q = b.x?.[k]; if (q && typeof q === 'object') for (const z in q) if (+q[z] > (+a.x?.[k]?.[z] || 0)) { ((a.x ||= {})[k] ||= {})[z] = +q[z]; c = 1; } } const g = Number.isFinite(m?.sB) && m.imp === m.bImp ? (+b.s || 0) - m.sB : 0; if (g > 0) { a.s = (+a.s || 0) + Math.round(g); c = 1; } return c ? JSON.stringify(a) : e.s; } catch { return e.s; } }
+function fondi(e, mio, m) { try { const a = JSON.parse(e.s), b = JSON.parse(mio); let c = 0; const pi = k => (k === 'zr' ? 3 : 1e9); for (const k of ['zo', 'zr']) { const q = b.x?.[k]; if (q && typeof q === 'object') for (const z in q) { const v = Math.min(+q[z] || 0, pi(k)), p = +a.x?.[k]?.[z] || 0; if (v <= p) continue; ((a.x ||= {})[k] ||= {})[z] = v; c = 1; if (k === 'zr') for (let n = p + 1; n <= v; n++) { const d = ['zs_', 'zl_', 'zm_'][n - 1] + z; (a.inv ||= {})[d] = (+a.inv[d] || 0) + (n === 2 ? 4 : 1); } } } const g = Number.isFinite(m?.sB) && m.imp === m.bImp ? (+b.s || 0) - m.sB : 0; if (g > 0) { a.s = (+a.s || 0) + Math.round(g); c = 1; } return c ? JSON.stringify(a) : e.s; } catch { return e.s; } }
 
 export function collega(D, W = globalThis) {
   const su = new Set(), N = { stato: 'no', quando: 0, err: '', lista: null, cattivi: new Map(), vecchio: false }, mio = D.io.id;
@@ -99,6 +99,9 @@ export function collega(D, W = globalThis) {
   // ---- le versioni di prima, dallo spazio in rete ----
   async function versioni(id) { return (await chiedi('isole_versioni', { p_id: id }) || []).map(c => ({ c: c.c, t: Date.parse(c.t) || 0, disp: String(c.disp || '') })); }
   async function versione(id, c) { const r = await chiedi('isole_versione', { p_id: id, p_c: c }, { ms: 40000 }); return typeof r === 'string' ? apri(r, id) : null; }
-  const Z = { N, giro, versioni, versione, collegato: () => !!casa, ascolta: f => (su.add(f), () => su.delete(f)), get prove() { return att; } };
+  // i saluti tra un'isola e l'altra (nube/saluti.sql)
+  const saluta = (id, da, daId, dono, testo) => chiedi('isole_saluta', { p_id: id, p_da: String(da || '').slice(0, 40), p_da_id: String(daId || '').slice(0, 42), p_dono: dono, p_testo: String(testo || '').slice(0, 120) });
+  const saluti = async (id, n) => { const L = await chiedi('isole_saluti', { p_id: id, p_n: n || 0 }); return Array.isArray(L) ? L.map(x => ({ n: +x?.n, da: String(x?.da || ''), da_id: String(x?.da_id || ''), dono: String(x?.dono || ''), testo: String(x?.testo || ''), t: x?.t })).filter(x => Number.isFinite(x.n)).sort((a, b) => a.n - b.n) : []; };
+  const Z = { N, giro, saluta, saluti, versioni, versione, collegato: () => !!casa, ascolta: f => (su.add(f), () => su.delete(f)), get prove() { return att; } };
   di(casa ? 'attesa' : 'no'); return Z;
 }

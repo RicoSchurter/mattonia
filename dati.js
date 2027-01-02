@@ -44,7 +44,7 @@ export const BISOGNI = { casa: 'Casa', cibo: 'Cibo', svago: 'Svago', lavoro: 'La
 // richieste degli abitanti, una dopo l'altra
 export { RICHIESTE, ALTRE } from './richieste.js';
 
-import { eredi } from './grandi.js'; eredi(STANZE);
+import { eredi } from './grandi.js'; import { STANZE4 } from './misure.js'; Object.assign(STANZE, STANZE4); eredi(STANZE);
 
 // ---- modelli rifatti ----
 import { abbellisci, piuGrandi } from './bello.js'; abbellisci(CAT, DEF);

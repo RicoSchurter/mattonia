@@ -8,7 +8,7 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}html,body{height:100%}[hidden]{display:none!important}body{margin:0;overflow:hidden;background:#0e5c8c;color:var(--ink);font:500 16px/1.3 Fredoka,system-ui,sans-serif;color-scheme:light;user-select:none;-webkit-user-select:none}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:3px solid #fff;outline-offset:2px}#tela{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body class="ini">
+</style></head><body class="ini"><script src="viaggio.js"></script>
 <canvas id="tela" aria-label="La tua isola in 3D. Trascina per muoverti, due dita per ingrandire e girare."></canvas>
 <style>
 .su1{position:fixed;left:12px;right:12px;top:calc(10px + var(--st));display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}.su1>*>*{pointer-events:auto}.col{display:flex;flex-direction:column;gap:9px;align-items:flex-start}.col.d{align-items:flex-end}
@@ -82,5 +82,5 @@ const W=navigator.serviceWorker;if(W)try{const r=await W.getRegistration();if(r?
 try{const g=await import('./gioco.js');window.mattonia=g;const sv=await g.prepara(pr);
 const via=async(v,t)=>{s.hidden=true;c.hidden=false;await g.monta(v,t,pr);window.pronto=1;if(v){c.hidden=true;s.innerHTML='';s.hidden=false;await g.SI.porta(s,g.entra);}else g.entra();};
 if(sv)await via(sv);else if(g.SI.nuova)await via(null,g.SI.nuova.tipo);else{c.hidden=true;s.hidden=false;b('Costruisci la tua isola',()=>{g.SI.battezza();via(null,'vuota');});/* il villaggio serve solo alle prove in casa */if(/^(localhost|127\.)/.test(location.hostname))b('Villaggio già pronto',()=>{g.SI.battezza();via(null,'villaggio');});await g.SI.prima(s);}}
-catch(e){console.error(e);c.textContent='Questo schermo non riesce ad aprire il gioco';}
+catch(e){console.error(e);window.viaggio?.male();c.textContent='Questo schermo non riesce ad aprire il gioco';}
 </script></body></html>

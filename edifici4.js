@@ -447,3 +447,5 @@ export const STANZE = { teatro: teatroI, acquario: acquarioI, circo: circoI, bow
 
 // servono a grandi.js
 export { gradoni, recinto, rete, omino, cerchio, bandierine, lampadine, cassa, gobbe, porticina, buca, gomme, quad, cavallo, giraffa, elefante, leone, zebra, pinguino, fenicottero };
+
+export { spicchi, frangia };

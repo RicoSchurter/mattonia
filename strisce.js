@@ -91,8 +91,10 @@ export class Attrezzo {
     const G = this.k.G, f = fronte(G, o); let s = null; for (let i = 0; i < 15 && !s; i++) s = G.strA(f.x + f.dx * (i + .01), f.z + f.dz * (i + .01)); if (!s || s.t === 'fer' || abs(s.y - f.y) > 2.4) return null; for (const q of G.str.values()) if (abs(q.y - f.y) < 2.4 && zebra(q, G.maschera(q)) && hypot(q.a * 6 + 3 - f.x, q.b * 6 + 3 - f.z) < 17) return null; const [lx, lz] = f.dx ? [0, 1] : [1, 0];
     let r = null, m = 99; for (let i = -2; i <= 2; i++) { const q = G.str.get(sk(s.a + lx * i, s.b + lz * i)); if (!q || dritta(q, G.maschera(q)) !== (f.dx ? 2 : 1)) continue; const d = abs((q.a * 6 + 3 - f.x) * lx + (q.b * 6 + 3 - f.z) * lz); if (d < m) { m = d; r = q; } } return r;
   }
+  // lo propone la lampadina, se la tocchi
+  scuola() { const G = this.k.G; for (const o of G.ogg) { if (!SCUOLE.test(o.t) || o.cos != null || o.volo) continue; const s = this.davanti(o); if (s) return { o, v: [s.a * 6 + 3, s.b * 6 + 3, 62], fai: () => { const q = this.davanti(o) || s; this.posa(chiave(G, q), 1); this.k.snd.festa(); } }; } return null; }
   guarda() {
-    const k = this.k, G = k.G; if (this.c) { const ok = G.ogg.includes(this.c.o) && k.calma() && !occupato(); this.c.e.hidden = !ok; { const t = performance.now(); if (!ok) this.c.t += t - (this.c.u ?? t); this.c.u = t; } if (ok && performance.now() - this.c.t > 24000) this.chiudiC(1); else if (!G.ogg.includes(this.c.o)) this.chiudiC(); return; }
+    if (!this.c) return; const k = this.k, G = k.G; if (this.c) { const ok = G.ogg.includes(this.c.o) && k.calma() && !occupato(); this.c.e.hidden = !ok; { const t = performance.now(); if (!ok) this.c.t += t - (this.c.u ?? t); this.c.u = t; } if (ok && performance.now() - this.c.t > 24000) this.chiudiC(1); else if (!G.ogg.includes(this.c.o)) this.chiudiC(); return; }
     if (this.ver === G.ver && this.vt > performance.now() || !k.pronto() || !k.calma() || occupato() || performance.now() < (this.pa || 0)) return; this.vt = performance.now() + 2500; this.ver = G.ver; const D = G.st.zd ||= [];
     for (const o of G.ogg) { if (!SCUOLE.test(o.t) || o.cos != null || o.volo || D.includes(o.x + ',' + o.z)) continue; const s = this.davanti(o); if (s) return this.mostra(o, s); }
   }

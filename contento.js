@@ -21,20 +21,20 @@ export const passoCon = n => n < 15 ? 'villaggio' : n < 55 ? 'paese' : n < 140 ?
 
 // che cosa c'è sull'isola: si rifà solo quando qualcosa è cambiato. La distanza non conta mai
 function guarda(C) {
-  const S = {}, O = {}, T = new Set(), CA = [], piu = (k, v) => { S[k] = (S[k] || 0) + v; }; let alb = 0, bel = 0, ver = 0;
+  const S = {}, O = {}, T = new Set(), CA = [], piu = (k, v) => { S[k] = (S[k] || 0) + v; }; let alb = 0, bel = 0, ver = 0, ned = 0;
   for (const o of C.ogg) {
     if (o.cos != null || o.volo) continue; const d = DEF[o.t]; if (d.tipo === 'animale' || d.tipo === 'cielo' || d.lib && (o.np || 0) < 12) continue; const e = d.era || d.id, v = bello(o.t), al = d.cat === 'natura' && d.tipo !== 'ed' ? /^(fiore|sass|zucca)/.test(o.t) ? .25 : 1 : 0;
     bel += v; ver += al + (d.s?.natura || 0) * .45; alb += al; if (v > 1) (O.bellezza ||= []).push(o); if (d.ab) { CA.push({ o, n: d.ab * (o.ex || 1) }); continue; }
     if (d.tipo === 'ed' && !C.collegato(o) && !d.monte && !d.luogo) continue; const met = (k, n) => { piu(k, n); (O[k] ||= []).push(o); };
-    for (const k in d.s || {}) met(k, d.s[k]); if (GIOCO.test(o.t)) met('gioco', d.tipo === 'ed' ? 9 : 3); if (d.cat === 'sport') met('sport', d.s?.svago || 8); if (e === 'casaanz') met('panche', 12); if (/^(panc|dondolo|tavbosco|picnic|gazebo)/.test(o.t)) met('panche', 2); if (CULT[e]) met('cultura', CULT[e]); if (d.p) met('lavoro', d.p); if (d.tipo === 'ed') { T.add(e); (O.varieta ||= []).push(o); }
+    for (const k in d.s || {}) met(k, d.s[k]); if (GIOCO.test(o.t)) met('gioco', d.tipo === 'ed' ? 9 : 3); if (d.cat === 'sport') met('sport', d.s?.svago || 8); if (e === 'casaanz') met('panche', 12); if (/^(panc|dondolo|tavbosco|picnic|gazebo)/.test(o.t)) met('panche', 2); if (CULT[e]) met('cultura', CULT[e]); if (d.p) met('lavoro', d.p); if (d.tipo === 'ed') { ned++; T.add(e); (O.varieta ||= []).push(o); }
   }
   for (const s of C.str.values()) { if (s.t === 'fer' || s.tu) continue; const a = arredo(s); bel += (a[2] ? .34 : 0) + (a[0] ? .12 : 0) + (s.t === 'ped' ? .3 : s.t === 'via' ? .2 : 0); if (a[2]) { ver += .5; alb += .3; } }
-  piu('natura', alb * .7); piu('trasporti', min(14, C.str.size * .25) + C.tipoStr('fer') * .5); return { S, O, CA, T: T.size, bel, ver, V: C.ver };
+  piu('natura', alb * .7); piu('trasporti', min(14, C.str.size * .25) + C.tipoStr('fer') * .5); return { S, O, CA, T: T.size, bel, ver, ned, V: C.ver };
 }
 const DOPO = /^(energia|trasporti|istruzione|sicurezza|salute|sport|cultura)$/, offre = C => { const A = C.aperti(); if (C._vN !== A.size) { C._vN = A.size; C._vS = new Set(CAT.filter(c => !c.raro && !c.lib && (!c.da || A.has(c.id))).flatMap(c => [...Object.keys(c.s || {}).filter(k => c.s[k] >= (/^(energia|trasporti)$/.test(k) ? 9 : 15)), c.cat === 'sport' ? 'sport' : '', CULT[c.era || c.id] > 5 ? 'cultura' : ''])); } return C._vS; };
 // i numeri: quanto ce n'è, per quanta gente
 function conto(C, D) {
-  const ab0 = C.ab(), ab = max(1, ab0 > 80 ? 80 + (ab0 - 80) * .5 : ab0), so = societa(C), gr = .74 + .26 * q1((ab0 - 6) / 130), S = D.S, chi = { gioco: so.bimbi, panche: so.anziani, energia: max(1, ab - 6) }, cap = k => min(3.6, (S[k] || 0) / max(1, (chi[k] ?? ab) * B[k][1] * gr)), T = {}, N = {}, W = {}, lav = so.adulti ? q1(1 - so.disoc / so.adulti * 1.15) : .6;
+  const ab0 = C.ab(), ab = max(1, ab0 > 80 ? 80 + (ab0 - 80) * .5 : ab0), so = societa(C), gr = .74 + .26 * q1((ab0 - 6) / 130), S = D.S, chi = { gioco: so.bimbi, panche: so.anziani, energia: max(1, (ab - 6) * .85 + D.ned * .4) }, den = k => max(1, (chi[k] ?? ab) * B[k][1] * gr), cap = k => min(3.6, (S[k] || 0) / den(k)), T = {}, N = {}, W = {}, lav = so.adulti ? q1(1 - so.disoc / so.adulti * 1.15) : .6;
   for (const k of VOCI) { const [p, , a, b] = B[k]; W[k] = p * q1((ab0 - a) / max(1, b - a)); if (DOPO.test(k) && !C.libero && !offre(C).has(k)) { if (W[k] > .2) (C._mV ||= new Set()).add(k); W[k] = 0; } else C._mV?.delete(k); if (k === 'gioco' && !so.bimbi || k === 'panche' && !so.anziani) W[k] = 0; T[k] = N[k] = 0; }
   const gente = new Map(); for (const p of C.gente?.() || []) { const L = gente.get(p.casa); L ? L.push(p.eta) : gente.set(p.casa, [p.eta]); }
   const n1 = max(4, ab0), u = { lavoro: lav * .98, bellezza: sazio(.2 * D.bel / n1 ** .68), varieta: sazio(.3 * D.T / n1 ** .46), energia: sazio(cap('energia') * 1.15), natura: sazio(.3 * cap('natura') + .8 * min(3.6, .28 * D.ver / n1 ** .62)) }; for (const k of VOCI) u[k] ??= sazio(cap(k) * 1.08);
@@ -42,7 +42,7 @@ function conto(C, D) {
     const L = gente.get(h.o) || ['adulto', 'adulto', 'bimbo'], n = h.n / L.length; for (const e of L) { const I = CHI[e] || CHI.adulto; for (const k of VOCI) { const w = W[k] * (I[k] ?? 1) * n; if (!w) continue; T[k] += u[k] * w; N[k] += w; } }
   }
   const v = []; let a = 0, b = 0; for (const k of VOCI) if (N[k] > 0) { v.push([k, T[k] / N[k], W[k]]); a += T[k]; b += N[k]; } if (ab0 >= 1) v.unshift(['casa', 1, 0]); const B2 = v.filter(x => x[2] > .15).map(x => x[1]).sort((a, b) => a - b), m = b ? a / b : .6, bas = B2.length > 3 ? (B2[0] + B2[1]) / 2 : m, kk = min(1, ab0 / 14), p0 = q1((m * .84 + bas * .16) / .98), cu = u.bellezza * .45 + u.natura * .3 + u.varieta * .25, p1 = p0 > .78 ? .78 + (p0 - .78) * q1((cu - .4) / .42) : p0, alto = .84 + .16 * q1((ab0 - 20) / 180), pu = p1 > .7 ? .7 + (p1 - .7) * (alto - .7) / .3 : p1 < .6 ? .6 - (.6 - p1) * .6 : p1;
-  return { v, tot: ab0 < 2 ? .6 : .6 * (1 - kk) + pu * kk, so };
+  C._den = den; return { v, tot: ab0 < 2 ? .6 : .6 * (1 - kk) + pu * kk, so };
 }
 const meno = (C, L) => L.filter(Boolean).sort((a, b) => C.costo(a) * (1 + C.conta(a.era || a.id)) - C.costo(b) * (1 + C.conta(b.era || b.id)))[0];
 // che cosa costruire per una voce
@@ -66,6 +66,8 @@ export function contento(Citta) {
   P.respira = function (dt) { const u = this.umore(), s = this.st.sg; if (!s || !Number.isFinite(s.u)) return; const d = u.meta - s.u; if (d > 0) s.u += min(d, dt * (.0008 + d * .03)); else if (d < 0) s.u -= min(-d, dt * .06 / GIORNO); u.tot = q1(s.u); };
   // le cose dell'isola che fanno contenti per quella voce
   P.doveC = function (k) { this.umore(); const L = (this._cD?.O[k] || []).filter(o => this.ogg.includes(o) && !o.volo); return L.sort((a, b) => b.id - a.id); };
+  // quante ne servono ancora di una cosa, per quanta gente c'è: dove metterle lo decide lui
+  P.quante = function (k, d) { this.umore(); const s = k === 'sport' && d.cat === 'sport' ? d.s?.svago || 8 : k === 'cultura' ? CULT[d.era || d.id] : d.s?.[k]; if (!s || !this._den || /natura|bellezza|varieta|lavoro|panche|gioco/.test(k)) return 1; return max(1, min(20, Math.ceil((.95 * this._den(k) - (this._cD.S[k] || 0)) / s))); };
   // che cosa costruire per una voce qualsiasi
   P.perVoce = function (k) { const v = this.umore().v.find(x => x[0] === k); return contate(this, () => cosa(this, k, v ? v[1] : 1)) || null; };
   // il punto più bello dell'isola, lungo una strada

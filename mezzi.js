@@ -7,7 +7,7 @@ import { gente, COSE as K } from './corpi.js'; import { Tram } from './tram.js';
 const R = 0xC7202A, W = 0xF3EFE6, GI = 0xF6BE1E, NE = 0x252A31, BL = 0x1B62B8, VE = 0x3E9A3A, AR = 0xEE7B1E, TQ = 0x29A7A0, VT = 0x86C9E8, GC = 0xC6CBD0, GR = 0x8D949B, LE = 0x74492A, LC = 0xB07A45, RO = 0xF08FC0, CR = 0xFFF3D0, X1 = 0xffffff;
 const PI = Math.PI, { min, max, abs, hypot, sin, cos, atan2, random, floor, sign } = Math, cas = a => a[floor(random() * a.length)], rnd = (a, b) => a + random() * (b - a), ang = (a, b) => ((a - b) % (PI * 2) + PI * 3) % (PI * 2) - PI, lim = (v, a, b) => v < a ? a : v > b ? b : v, sk = (a, b) => a + ',' + b, LATI = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const PELLE = [0xF1C9A5, 0xE0AC7E, 0xC68642, 0x8D5A3B, 0x6B4226], MAG = [R, BL, GI, VE, AR, 0x7A3FA8, RO, TQ, W, 0x8CCB45], BRA = [0x27406B, 0x3A3F47, 0x7A5A3A, 0x1F5E5A, 0xC9B48A], CASCO = [GI, R, 0x4FB4E8, W, 0x8CCB45, AR, RO];
-const PARCHI = new Set(['parco', 'parcogiochi', 'fontana', 'piscina', 'giostra', 'scuola', 'mio_svago']);
+const PARCHI = new Set(['parco', 'parcog', 'maneggiog', 'circog', 'parcogiochi', 'fontana', 'piscina', 'giostra', 'scuola', 'mio_svago']);
 // parti che si accendono: bit n della quarta cifra di ogni copia
 const p = (n, s = 0, o) => ({ s, an: [20 + n, 0, 0, 0, 0], ...o }), f0 = (s = 0, o) => ({ s, ...o }), bit = (...a) => a.reduce((t, n) => t + 2 ** n, 0);
 const nuova = () => { const F = new Forma(); F.slot = 1; return F; };

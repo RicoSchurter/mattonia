@@ -1,6 +1,6 @@
 // Sogni: un sogno grande alla volta, scelto da chi gioca. I desideri delle persone, quando le saluti. E ogni tanto una sorpresa, dove la città è più bella.
 // Nessuna fretta: niente scade, niente insiste, niente si perde.
-import * as T from 'three'; import { Forma, malla } from './motore.js'; import { DEF, CAT } from './dati.js'; import { acquaA, H } from './mondo.js'; import { societa } from './comune.js';
+import * as T from 'three'; import { Forma, malla } from './motore.js'; import { DEF, CAT } from './dati.js'; import { acquaA, H } from './mondo.js'; import { societa } from './comune.js'; import { maturo } from './albero.js';
 import { SOGNI, conGioco, occhi, piccolo, NPIC, VOGLIE, PAN, FIO } from './sogni_dati.js'; import { Festa } from './festa.js'; import { ama, manca, passoCon } from './contento.js';
 const { random, floor, hypot, max, min, round, sin, cos, PI, atan2, abs } = Math, $ = i => document.getElementById(i), cas = L => L[floor(random() * L.length)], rnd = (a, b) => a + random() * (b - a), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const PAUSA = 240, ETA = { b: 'bimbo', r: 'ragazzo', a: 'adulto', n: 'anziano' };
@@ -32,7 +32,7 @@ export class Sogni {
   // dal 02.01.2027 sogni e desideri contano su tutta l'isola: chi ne aveva uno a metà riparte da quello che c'è
   libera() { const s = this.s; if (s.zl) return; s.zl = 1; if (s.c?.g) s.c.b = null; for (const d of s.d) { const v = VOGLIE[d[1]]; if (v?.f) d[2] = this.h.n(v.f); } }
   guarda() {
-    this.libera(); if (!this.attivo) return false; this._gv = -1; const d = this.sogno(), c = this.s.c; if (d && c.t < d.L.length && !this.fe.on) { const L = d.L[c.t], n = this.conta(L); if (n < L[2]) { const o = this.cosa(L); if (o && !this.G.sbloccato(o)) this.q.sbl(o.id); } else this.fatta(d, c); } this.mostra(); return true;
+    this.libera(); if (!this.attivo) return false; this._gv = -1; const d = this.sogno(), c = this.s.c; if (d && c.t < d.L.length && !this.fe.on) { const L = d.L[c.t], n = this.conta(L); if (n < L[2]) { const o = this.cosa(L); if (o && !this.G.sbloccato(o) && maturo(this.G, o)) this.q.sbl(o.id); } else this.fatta(d, c); } this.mostra(); return true;
   }
   fatta(d, c) {
     const k0 = this.cosa(d.L[c.t])?.id; for (c.b = null, c.t++; c.t < d.L.length && this.conta(d.L[c.t]) >= d.L[c.t][2];) { c.t++; c.b = null; } const fine = c.t >= d.L.length, p = d.pic && (this.G.st.tg || 0) < (this.s.tp || 0) ? 0 : this.premio(.8); this.G.soldi += p; this.pausa = fine ? 12 : PAUSA; this.via = null; this.k.sporco(); this.k.snd.festa(); const C = this.k.C; this.V.fx.festa(C.x, 8, C.z, 60); this.k.avviso(p ? `Fatto! +${this.k.fmt(p)} monete` : 'Fatto! Che bello.', 3200); if (k0) this.q.QT()?.grazie({ k: k0 }); const q = this.persona(c.p); if (q) { q.um = 1; this.V.em(q, 'cuore', 4); q.frase = fine ? 'È quasi come nel mio sogno.' : 'Lo stai facendo davvero!'; }
@@ -62,7 +62,7 @@ export class Sogni {
   }
   // il posto della tappa: dove c'è già qualcosa da completare
   dove(L) { const a = L[4], h = this.h; if (!a) return null; if (a.x !== undefined) return { x: a.x, z: a.z }; const A = h.L(a); if (!A.length) return null; const o = h.att(a, /^(panc|lamp|lucine|festoni|aiu|fior|albero|ciliegio)/, 18)[0] || A.at(-1); h.c(o); return { x: o._mx, z: o._mz, o }; }
-  fai(d, o) { const k = this.k; k.chiudi(); this.q.isola(); if (o) { k.C.x = o.x; k.C.z = o.z; k.C.vx = k.C.vz = 0; if (k.C.d > 110) k.C.d = 90; } k.apriCostruisci(d.cat); if (this.G.sbloccato(d)) k.scegli(d); }
+  fai(d, o) { const k = this.k; if (!this.G.sbloccato(d) && k.NO) return k.NO.scheda(d); k.chiudi(); this.q.isola(); if (o) { k.C.x = o.x; k.C.z = o.z; k.C.vx = k.C.vz = 0; if (k.C.d > 110) k.C.d = 90; } k.apriCostruisci(d.cat); if (this.G.sbloccato(d)) k.scegli(d); }
   casaDaColorare() { const C = this.k.C, L = this.G.vivi.filter(o => DEF[o.t].ab && !o.tin && !o.volo).sort((a, b) => hypot(a.x - C.x, a.z - C.z) - hypot(b.x - C.x, b.z - C.z)), o = L[0]; if (!o) return this.k.avviso('Prima serve una casa'); this.k.vola(o.x + 6, o.z + 6, 60); this.q.FA().q.coloriDi(o); }
 
   // ---- scegliere: tre proposte, o nessuna ----

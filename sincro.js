@@ -21,6 +21,10 @@ export function sgonfia(b) {
 const pausa = (W, ms) => new Promise(r => W.setTimeout(r, ms));
 class Errore extends Error { constructor(tipo, m) { super(m || tipo); this.tipo = tipo; } } // rete | limite | chiave | conflitto | altro
 
+// da un'altra versione della stessa isola si tengono sempre le monete guadagnate qui e le stelle delle zone
+const soldiDi = s => { try { return +JSON.parse(s).s || 0; } catch { return 0; } };
+function fondi(e, mio, m) { try { const a = JSON.parse(e.s), b = JSON.parse(mio); let c = 0; for (const k of ['zo', 'zd']) { const q = b.x?.[k]; if (q && typeof q === 'object') for (const z in q) if (+q[z] > (+a.x?.[k]?.[z] || 0)) { ((a.x ||= {})[k] ||= {})[z] = +q[z]; c = 1; } } const g = Number.isFinite(m?.sB) ? (+b.s || 0) - m.sB : 0; if (g > 0) { a.s = (+a.s || 0) + Math.round(g); c = 1; } return c ? JSON.stringify(a) : e.s; } catch { return e.s; } }
+
 export function collega(D, W = globalThis) {
   const su = new Set(), N = { stato: 'no', quando: 0, err: '', lista: null, cattivi: new Map(), vecchio: false }, mio = D.io.id;
   const di = (s, e = '') => { if (s === 'ok') N.quando = W.Date.now(); N.stato = s; N.err = e; su.forEach(f => { try { f(N); } catch (x) { console.warn(x); } }); };
@@ -44,8 +48,8 @@ export function collega(D, W = globalThis) {
   async function accogli(id, e, sha, insiste) {
     const nomi = new Set((await D.metas()).map(m => m.nome)), nome2 = (n, d) => { n = n.replace(/ \((telefono|tablet|computer|altro)?( ?\d+)?\)$/, '').slice(0, 26); let k = 1, x = `${n} (${d})`; while (nomi.has(x)) x = `${n} (${d} ${++k})`; return x; }; let passa = null, tolta = 0;
     const figlio = (x, r) => 'i' + firma(x + '|' + r), q = await D.passo(['m:' + id, 'i:' + id, 'm:' + figlio(id, e.rev)], (V, w) => {
-      const m = V['m:' + id], pulita = { base: e.rev, bImp: e.imp, cat: e.cat, sha, cB: e.cont || 0 };
-      const nuova = n => D.nuovaMeta(id, e.nome, e.g, { ...pulita, n, bn: n, lin: [[D.sess + 'n', n]], nN: e.nN, vN: e.vN, via: e.via, cN: e.nN, cV: e.vN, t: e.t, disp: e.disp, cont: e.cont || 0, ab: e.ab ?? null, foto: e.foto, da: e.da, prima: m?.prima });
+      const m = V['m:' + id], pulita = { base: e.rev, bImp: e.imp, cat: e.cat, sha, cB: e.cont || 0, sB: +e.g.s || 0 };
+      const fuso = () => fondi(e, V['i:' + id], m); const nuova = n => D.nuovaMeta(id, e.nome, e.g, { ...pulita, n, bn: n, lin: [[D.sess + 'n', n]], nN: e.nN, vN: e.vN, via: e.via, cN: e.nN, cV: e.vN, t: e.t, disp: e.disp, cont: e.cont || 0, ab: e.ab ?? null, foto: e.foto, da: e.da, prima: m?.prima });
       if (!m) { w['i:' + id] = e.s; w['m:' + id] = nuova(1); return 'nuova'; }
       // i nomi e il cestino: vince l'ultimo cambio contato, non quello con l'ora più tarda
       const R = { nome: m.nome, nN: m.nN, via: m.via, vN: m.vN, cN: e.nN, cV: e.vN }; if (e.nN > m.nN || e.nN === m.nN && e.nome > m.nome) { R.nome = e.nome; R.nN = e.nN; } if (e.vN > m.vN || e.vN === m.vN && e.via > m.via) { R.via = e.via; R.vN = e.vN; } if (R.via && !m.via) { R.u = D.caso(8); tolta = 1; } if (R.nome !== e.nome) R.cN = -1; if (R.via !== e.via) R.cV = -1;
@@ -56,7 +60,7 @@ export function collega(D, W = globalThis) {
       let k = rango(m, e.rev); for (const c of e.cat) k = Math.max(k, rango(m, c[0])); const ki = k ? (rango(m, e.rev) === k ? e.imp : e.cat.find(c => rango(m, c[0]) === k)?.[1]) : null;
       if (rango(m, e.rev)) { w['m:' + id] = { ...m, ...R, ...pulita, bn: k }; return 'uguale'; }
       const bn = Math.max(m.bn, k), bImp = k > m.bn ? ki : m.bImp, tocc = m.n > bn && m.imp !== bImp, loro = e.imp !== bImp;
-      const prendi = () => { D.copia(w, id, V['i:' + id], m, 'sostituita'); w['i:' + id] = e.s; w['m:' + id] = { ...nuova(m.n + 1), ...R, prima: m.prima }; return 'presa'; };
+      const prendi = () => { D.copia(w, id, V['i:' + id], m, 'sostituita'); w['i:' + id] = fuso(); w['m:' + id] = { ...nuova(m.n + 1), ...R, prima: m.prima }; return 'presa'; };
       if (e.imp === m.imp) { if (m.n > bn && m.t > e.t) { w['m:' + id] = { ...m, ...R, ...pulita, bn }; return 'uguale'; } return prendi(); }
       if (!tocc) { if (loro && R.via && !e.via) { R.via = 0; R.vN++; } if (m.n > bn && !loro && m.t > e.t) { w['m:' + id] = { ...m, ...R, ...pulita, bn }; return 'uguale'; } return prendi(); }
       if (R.via) { R.via = 0; R.vN++; delete R.u; tolta = 0; }
@@ -66,7 +70,7 @@ export function collega(D, W = globalThis) {
       if (tengo) { const y = figlio(id, e.rev); if (!V['m:' + y]) { w['i:' + y] = e.s; w['m:' + y] = D.nuovaMeta(y, nome2(R.nome, da), e.g, { ...b, t: e.t, disp: e.disp, cont: e.cont || 0, ab: e.ab ?? null, foto: e.foto }); } w['m:' + id] = { ...m, ...R, ...pulita, bn }; return 'doppia'; }
       const y = figlio(id, `${mio}.${m.lin.at(-1)[0]}.${m.n}`); w['i:' + y] = V['i:' + id]; w['m:' + y] = { ...m, ...b, id: y, nome: nome2(R.nome, da), prima: undefined }; prendi(); if (aperta) passa = y; return 'doppia';
     });
-    if (!q.ok) throw new Errore('altro', 'deposito'); D.pota(id).catch(() => 0); if (passa && D.S.id === id) { D.S.id = passa; D.S.nome = (await D.meta(passa))?.nome; } if (tolta && q.r !== 'doppia' && (await D.meta(id))?.via) return 'tolta'; return q.r;
+    if (!q.ok) throw new Errore('altro', 'deposito'); D.pota(id).catch(() => 0); if (passa && D.S.id === id) { D.S.id = passa; D.ls.metti('mattonia-mia', passa); D.S.nome = (await D.meta(passa))?.nome; } if (tolta && q.r !== 'doppia' && (await D.meta(id))?.via) return 'tolta'; return q.r;
   }
   // ---- mandare fuori ----
   const serve = (m, tutto) => !m.sola && (!m.sha || m.nN !== m.cN || m.vN !== m.cV || m.n > m.bn && (m.imp !== m.bImp || tutto && (m.cont || 0) - (m.cB || 0) > 40)); // solo monete e ora del giorno: si manda dopo un po' di gioco, non a ogni occhiata
@@ -74,7 +78,7 @@ export function collega(D, W = globalThis) {
     const V = await D.passo(['m:' + id, 'i:' + id]), m = V.ok && V.r['m:' + id], s = V.ok && V.r['i:' + id]; if (!m || !s) return; const camb = m.n > m.bn || !m.base, rev = camb ? `${mio}.${m.lin.at(-1)[0]}.${m.n}` : m.base, cat = camb && m.base ? [...m.cat, [m.base, m.bImp]].slice(-CATENA) : m.cat;
     const f = { f: 1, id, nome: m.nome, nN: m.nN, via: m.via, vN: m.vN, rev, imp: m.imp, cat, disp: camb ? D.io.nome : m.disp, cont: Math.round(m.cont || 0), ab: m.ab ?? null, t: m.t, da: m.da || undefined, foto: m.foto || undefined, ...(await stringi(s)) };
     const sha = await chiedi('isole_scrivi', { p_id: id, p_doc: JSON.stringify(f), p_cod: m.sha || null }, { viva, ms: 40000 }); if (typeof sha !== 'string') throw new Errore('rete');
-    await D.passo(['m:' + id], (V, w) => { const x = V['m:' + id]; if (x && x.base === m.base) w['m:' + id] = { ...x, sha, base: rev, bImp: m.imp, bn: Math.max(camb ? m.n : x.bn, 0), cat, cB: m.cont || 0, cN: m.nN, cV: m.vN }; });
+    await D.passo(['m:' + id], (V, w) => { const x = V['m:' + id]; if (x && x.base === m.base) w['m:' + id] = { ...x, sha, base: rev, bImp: m.imp, bn: Math.max(camb ? m.n : x.bn, 0), cat, cB: m.cont || 0, sB: soldiDi(s), cN: m.nN, cV: m.vN }; });
   }
   // ---- un giro completo: prima si guarda, poi si manda ----
   let fila = Promise.resolve(), att = 0;

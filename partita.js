@@ -13,6 +13,6 @@ export function partita(D, Z, H, W = globalThis) {
   return Object.assign(P, { salva,
     async esce() { if (D.S.ferma) return; const r = await salva(); if (r === 'ok' && Z.collegato() && D.S.id) await Z.giro({ solo: D.S.id, viva: true }); },
     async torna() { const S = D.S; if (S.ferma || !S.id) return; const m = await D.meta(S.id); if (m && !m.sola && S.u && m.u !== S.u) return altrove(H.dati(), 'Isola aggiornata', true); if (!Z.collegato()) return; H.velo(true); const g = Z.giro().then(arrivate).catch(e => console.warn('sincro', e)); await Promise.race([g, new Promise(r => W.setTimeout(r, 2500))]); H.velo(false); return g; },
-    async ogniTanto() { const S = D.S; if (S.ferma || !S.id || !Z.collegato()) return; const m = await D.meta(S.id); if (m && (m.imp !== m.bImp || Z.N.stato !== 'ok')) return arrivate(await Z.giro({ tutto: false })); },
+    async ogniTanto() { const S = D.S; if (S.ferma || !S.id || !Z.collegato()) return; const m = await D.meta(S.id); if (m && (m.imp !== m.bImp || (m.cont || 0) - (m.cB || 0) > 40 || Z.N.stato !== 'ok')) return arrivate(await Z.giro()); },
     async arrivate(E) { return arrivate(E); } });
 }

@@ -26,7 +26,7 @@ const R = {
   // montagna
   grotta: '@monti', grottona: 'grotta', mo_seg: '@monti', mo_fun: 'mo_seg', funivia: 'mo_seg|baita*2|rustico*2', recintocapre: '@monti+fattoria|pollaio|baita|rustico', fienile: 'recintocapre|stalla', ortoterr: '@monti+orto', arrampicata: '@monti+parcogiochi', grotto: '@monti+bar', cappella: 'baita|rustico', malga: 'recintocapre', stallamont: 'recintocapre', vignaterr: 'ortoterr', rifugio: 'funivia|mo_seg|grotto', formaggi: 'malga|caseificio', avventura: 'arrampicata', curanimali: 'recintocapre+stallamont|malga', slittino: 'funivia|mo_seg', osservatorio: '@monti+biblioteca',
 };
-const GRU = { case: ['case', d => !!d.ab], negozi: ['negozi', d => d.cat === 'negozi'], att: ['posti dove si lavora', d => d.p > 0], animali: ['animali', d => d.cat === 'animali'] }, ALB = /^(albero|ciliegio|acero|pino|cipresso|palma|betulla|abete|larice|castagno)$/;
+const GRU = { case: ['case', d => !!d.ab], negozi: ['negozi', d => d.cat === 'negozi'], att: ['attività', d => d.p > 0], animali: ['animali', d => d.cat === 'animali'] }, ALB = /^(albero|ciliegio|acero|pino|cipresso|palma|betulla|abete|larice|castagno)$/;
 const COS = { strade: [n => n + ' caselle di strada', G => { let n = 0; for (const s of G.str.values()) if (s.t !== 'fer') n++; return n; }, 's_asf'], binari: [n => n + ' caselle di binari', G => G.tipoStr('fer'), 's_fer'], monti: [() => 'Una montagna', G => G.st.monti || 0, 't_monte'], alberi: [n => n + ' alberi', G => { let n = 0; for (const o of G.ogg) if (ALB.test(o.t)) n++; return n; }, 'albero'] };
 const vero = k => DEF[DEF[k]?.poi || k], id0 = d => d.era || d.id, CARTA = new Map();
 // la regola di una cosa, già letta: gruppi di alternative e quanti abitanti
@@ -34,12 +34,12 @@ export function regola(d) {
   const k = id0(d); let r = CARTA.get(k); if (r) return r; const da = d.da || 0, ab = da < 16 ? 0 : da < 40 ? round(da * .5 / 5) * 5 : round(da * .48 / 5) * 5;
   r = { ab, G: R[k] ? R[k].split('+').map(g => g.split('|').map(a => { const [q, n] = a.split('*'); return { q, n: +n || 1 }; })) : [] }; if (!R[k] && da) r.ab = da; CARTA.set(k, r); return r;
 }
-const conta = (G, q) => q.startsWith('mo_') ? (G.st.mti?.i || []).filter(i => i.t === q.slice(3)).length : q[0] === '#' ? G.ogg.filter(o => o.cos == null && GRU[q.slice(1)][1](DEF[o.t])).length : q[0] === '@' ? COS[q.slice(1)][1](G) : q === 'market' || q === 'bar' ? G.conta(q) + G.conta('mio_' + q) : q === 'casa' ? G.conta(q) + G.conta('mia_casa') : G.conta(q);
+const conta = (G, q) => q.startsWith('mo_') ? (G.st.mti?.i || []).filter(i => i.t === q.slice(3)).length : q[0] === '#' ? G.ogg.filter(o => o.cos == null && GRU[q.slice(1)][1](DEF[o.t])).length : q[0] === '@' ? COS[q.slice(1)][1](G) : (a => G.ogg.reduce((n, o) => n + (o.cos == null && (a.includes(o.t) || a.includes(DEF[o.t].era)) ? 1 : 0), 0))(q === 'casa' ? [q, 'mia_casa'] : [q, 'mio_' + q]);
 const nome = (q, n) => q[0] === '#' ? n + ' ' + GRU[q.slice(1)][0] : q[0] === '@' ? COS[q.slice(1)][0](n) : (n > 1 ? n + ' × ' : '') + (vero(q)?.n || q), porta = q => q[0] === '#' ? { case: 'casa', negozi: 'forno', att: 'market', animali: 'cane' }[q.slice(1)] : q[0] === '@' ? COS[q.slice(1)][2] : vero(q)?.id;
 const abit = G => max(G.st.maxAb || 0, G.ab());
 // le condizioni di una cosa, una riga ciascuna: { t: cosa serve, v: quante ne ho, n: quante, ok, k: da dove cominciare }
 export function serve(G, d) {
-  const r = regola(d), L = r.G.map(g => { const A = g.map(a => ({ ...a, v: conta(G, a.q) })), s = A.find(a => a.v >= a.n), b = s || [...A].sort((x, y) => (G.sbloccato(vero(porta(y.q)) || {}) ? 1 : 0) - (G.sbloccato(vero(porta(x.q)) || {}) ? 1 : 0) || y.v / y.n - x.v / x.n)[0]; return { t: s ? nome(s.q, s.n) : A.slice(0, 3).map(a => nome(a.q, a.n)).join(' o '), breve: nome(b.q, b.n), v: min(b.v, b.n), n: b.n, ok: !!s, k: porta(b.q), q: b.q }; });
+  const r = regola(d), L = r.G.map(g => { const A = g.map(a => ({ ...a, v: conta(G, a.q) })), s = A.find(a => a.v >= a.n), b = s || [...A].sort((x, y) => (G.sbloccato(vero(porta(y.q)) || {}) ? 1 : 0) - (G.sbloccato(vero(porta(x.q)) || {}) ? 1 : 0) || y.v / y.n - x.v / x.n)[0]; return { t: s ? nome(s.q, s.n) : A.slice(0, 5).map(a => nome(a.q, a.n)).join(' o '), breve: nome(b.q, b.n), v: min(b.v, b.n), n: b.n, ok: !!s, k: porta(b.q), q: b.q }; });
   if (r.ab) { const v = abit(G); L.push({ t: r.ab + ' abitanti', breve: 'Con ' + r.ab + ' abitanti', v: min(v, r.ab), n: r.ab, ok: v >= r.ab, k: 'casa', q: 'ab' }); } return L;
 }
 export const maturo = (G, d) => { const r = regola(d); return abit(G) >= r.ab && r.G.every(g => g.some(a => conta(G, a.q) >= a.n)); };

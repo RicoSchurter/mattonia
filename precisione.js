@@ -46,9 +46,9 @@ export class Precisione {
     if (chi && chi !== this.ult) this.tic(); this.ult = chi;
   }
   // chiamata da scegli(): mostra il pulsante Fila solo dove serve
-  scelto(d, mod) { const si = piccolo(d) && !mod && !d.raro; this.bf.hidden = !si; document.getElementById('met2').classList.toggle('confila', si); }
+  scelto(d, mod) { const si = false; void mod; this.bf.hidden = !si; document.getElementById('met2').classList.toggle('confila', si); }
   // chiamata da annullaPosa()
-  via() { this.pulisci(); this.ult = ''; if (!this.modo) return; this.posa(); if (this.Z?.f) { this.k.sc.remove(this.Z.f); this.butta(this.Z.f); } for (const b of Object.values(this.F?.M || {})) { b.material.dispose(); b.geometry.dispose(); } this.modo = null; this.F = this.Z = null; this.k.sel = null; document.body.classList.remove('prec'); }
+  via() { this.pulisci(); this.ult = ''; if (!this.modo) return; if (this.modo === 'area') this.k.RI.via(); this.posa(); if (this.Z?.f) { this.k.sc.remove(this.Z.f); this.butta(this.Z.f); } for (const b of Object.values(this.F?.M || {})) { b.material.dispose(); b.geometry.dispose(); } this.modo = null; this.F = this.Z = null; this.k.sel = null; document.body.classList.remove('prec'); }
 
   // ---- prove "come se" alcune cose non ci fossero ----
   senza(S, R = new Set()) { const G = this.k.G, O = G.ogg, s = G.str, a = G.alto, c = G.chi; G.ogg = O.filter(o => !S.has(o)); G.str = new Map([...s].filter(([k]) => !R.has(k))); G.alto = new Map(); G.chi = new Map(); let m; try { G.ricalcola(); m = { str: G.str, alto: G.alto, chi: G.chi }; } finally { G.ogg = O; G.str = s; G.alto = a; G.chi = c; } G.ricalcola(); return m; }
@@ -63,8 +63,8 @@ export class Precisione {
   leva(S) { const G = this.k.G, L = []; G.ogg.forEach((o, i) => S.has(o) && L.push([o, i])); for (const [o] of L) G.sporca(o); G.ogg = G.ogg.filter(o => !S.has(o)); return L; }
 
   // ---- dita: un dito disegna, due muovono la vista ----
-  tira(x, z, inizio) { if (this.modo === 'fila') this.tiraFila(x, z, inizio); else this.tiraZona(x, z, inizio); }
-  alzaDito() { if (this.modo === 'fila') { this.F.pr = null; } else if (this.Z) this.fineZona(); }
+  tira(x, z, inizio) { if (this.modo === 'area') return this.k.RI.tira(x, z, inizio); if (this.modo === 'fila') this.tiraFila(x, z, inizio); else this.tiraZona(x, z, inizio); }
+  alzaDito() { if (this.modo === 'area') return this.k.RI.alza(); if (this.modo === 'fila') { this.F.pr = null; } else if (this.Z) this.fineZona(); }
   apriModo(m, s) { const k = this.k; k.alto?.(); k.annullaPosa(); this.modo = m; k.sel = s; document.body.className = 'pos prec'; k.G.terra.griglia.value = m === 'zona' ? 1 : .35; this.pulisci(); k.snd.clac(0, .6); }
   bot(t, f, c = '') { const b = el('button', 'pb ' + c, t); b.onclick = f; return b; }
   testa(a, b) { const h = el('div', 'pt'), r = [el('b', '', a), el('span', '', b)]; h.append(...r); return [h, ...r]; }
@@ -75,7 +75,7 @@ export class Precisione {
     const k = this.k, G = k.G, gh = k.gh, d = da ? DEF[da.o.t] : k.sel; if (!piccolo(d)) return; const o = da?.o || gh, F = { d, r: o?.r || 0, c: o?.c ?? d.dc ?? 0, v: o?.v ?? 0, tin: o?.tin, gir: 0, due: false, a: null, b: null, sp: this.spazi?.[d.id] ?? (d.cat === 'pezzi' || ['siepe', 'staccionata', 'festoni'].includes(d.id) ? 0 : d.id === 'lampione' ? 5 : ALBERI.has(d.id) ? 4 : d.W > 2 ? 3 : 2), P: [] };
     this.apriModo('fila', { ...d, tipo: 'fila' }); this.F = F; if (da) { const c = o => { const [w, p] = G.dims(DEF[o.t], o.r); return [o.x + w / 2, o.z + p / 2]; }; F.vec = new Set(da.L); F.a = c(da.L[0]); F.b = c(da.L[da.L.length - 1]); F.asse = da.asse; const [w, p] = G.dims(d, o.r), l = da.asse === 'x' ? w : p, t = Math.max(ass(F.b[0] - F.a[0]), ass(F.b[1] - F.a[1])); F.sp = Math.max(0, giu(t / Math.max(1, da.L.length - 1)) - l); F.y = o.y; this.alza(F.vec); }
     const pa = this.pan; pa.innerHTML = ''; const [h, , pr] = this.testa(da ? 'Sistema la fila' : 'Fila: ' + d.n, ''), a = el('p', 'pa'), pas = el('div', 'pas'), num = el('span'), nb = el('b'); num.append(nb, 'spazio'); const mm = (t, s, n) => { const b = el('button', '', t); b.setAttribute('aria-label', n); b.onclick = () => { F.sp = Math.max(0, Math.min(30, F.sp + s)); (this.spazi ||= {})[d.id] = F.sp; k.snd.clac(0, .4); this.calcola(); }; return b; }; pas.append(mm('−', -1, 'Meno spazio'), num, mm('+', 1, 'Più spazio')); const due = this.bot('Due lati', () => { F.due = !F.due; due.classList.toggle('on', F.due); due.setAttribute('aria-pressed', F.due); this.calcola(); }), gi = this.bot('Gira', () => { F.gir = (F.gir + (d.W === d.D || da ? 1 : 2)) % 4; k.snd.clac(0, .5); this.calcola(); }), r1 = el('div', 'pr'), ok = this.bot('Metti tutti', () => this.mettiFila(), 've'), r2 = el('div', 'pf'), an = this.bot('Annulla', () => this.annulla());
-    due.hidden = !!da; gi.hidden = d.tipo === 'folla' || !!da; r1.append(pas); if (!due.hidden) r1.append(due); const fi = this.bot('Fine', () => { da ? k.chiudiCos() : k.apriCostruisci(d.cat); }); r2.append(...(gi.hidden ? [] : [gi]), ...(da ? [] : [an]), fi); pa.append(h, a, r1, ok, r2); F.ui = { pr, a, nb, ok, an }; this.calcola();
+    due.hidden = !!da; gi.hidden = d.tipo === 'folla' || !!da; r1.append(pas); if (!due.hidden) r1.append(due); const fi = this.bot('Fine', () => { da ? k.chiudiCos() : k.apriCostruisci(d.cat); }); r2.append(...(gi.hidden ? [] : [gi]), ...(da ? [] : [an]), fi); pa.append(h, a, ...(da ? [] : [k.RI.linguette(d, () => F, -1)]), r1, ok, r2); F.ui = { pr, a, nb, ok, an }; this.calcola();
   }
   tiraFila(x, z, inizio) {
     const F = this.F, k = this.k; if (inizio) { const vic = q => { if (!q) return 1e9; const s = k.sch(q[0], F.y || TY, q[1]), t = k.sch(x, F.y || TY, z); return Math.hypot(s[0] - t[0], s[1] - t[1]); }, da = vic(F.a), db = vic(F.fin || F.b); if (F.a && Math.min(da, db) < 46) F.pr = da < db ? 'a' : 'b'; else if (F.vec) F.pr = null; else { F.a = [x, z]; F.b = [x, z]; F.asse = null; F.pr = 'b'; } if (F.pr === 'b' && F.fin) F.b = [...F.fin]; } if (!F.pr) return;

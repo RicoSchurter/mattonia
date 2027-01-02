@@ -13,7 +13,7 @@ export function societa(C) {
   C._soV = C.ver; C._soI = C._imp; return C._so = { cura, cassa, urc, prof, ab, bimbi, anziani, adulti, posti, occ, lav, disoc, lib, banchi, iq, dipl, giov, app, bott, pq, oq, serv, apre };
 }
 // entrate e uscite al minuto
-export function conti(C) { const s = societa(C); let att = 0; for (const o of C.ogg) att += C.resa(o); att = Math.round(att * (1 + premioZone(C))); const tasse = Math.round(Math.min(s.lav * 1.5 + s.app + s.anziani * .5, 14 + Math.sqrt(s.lav + s.app) * 2)), tot = 12 + att + tasse, contr = s.lav, a0 = s.cassa ? Math.max(0, s.disoc * 3 - contr) : 0, b0 = s.serv, k = Math.min(1, tot * .45 / Math.max(1, a0 + b0)), aiuti = Math.round(a0 * k), servizi = Math.round(b0 * k); return { contr, ind: s.cassa ? s.disoc * 3 : 0, base: 12, att, tasse, aiuti, servizi, entra: tot, esce: aiuti + servizi, netto: tot - aiuti - servizi }; }
+export function conti(C) { const s = societa(C); let att = 0; for (const o of C.ogg) att += C.resa(o); att = Math.ceil(att * (1 + premioZone(C)) - 1e-6); const tasse = Math.round(Math.min(s.lav * 1.5 + s.app + s.anziani * .5, 14 + Math.sqrt(s.lav + s.app) * 2)), tot = 12 + att + tasse, contr = s.lav, a0 = s.cassa ? Math.max(0, s.disoc * 3 - contr) : 0, b0 = s.serv, k = Math.min(1, tot * .45 / Math.max(1, a0 + b0)), aiuti = Math.round(a0 * k), servizi = Math.round(b0 * k); return { contr, ind: s.cassa ? s.disoc * 3 : 0, base: 12, att, tasse, aiuti, servizi, entra: tot, esce: aiuti + servizi, netto: tot - aiuti - servizi }; }
 // chi può cominciare a lavorare adesso: la stessa regola ovunque
 export const cercaLavoro = p => !p.lav && !p.cura && !p.morto && p.eta === 'adulto';
 // qualcuno trova lavoro da solo: una persona alla volta

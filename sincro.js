@@ -22,8 +22,9 @@ const pausa = (W, ms) => new Promise(r => W.setTimeout(r, ms));
 class Errore extends Error { constructor(tipo, m) { super(m || tipo); this.tipo = tipo; } } // rete | limite | chiave | conflitto | altro
 
 // da un'altra versione della stessa isola si tengono sempre le monete guadagnate qui e le stelle delle zone
+const premiDi = s => { try { return Object.keys(JSON.parse(s).x?.zm || {}).join(); } catch { return ''; } };
 const soldiDi = s => { try { return +JSON.parse(s).s || 0; } catch { return 0; } };
-function fondi(e, mio, m) { try { const a = JSON.parse(e.s), b = JSON.parse(mio); let c = 0; const pi = k => (k === 'zr' ? 3 : 1e9); for (const k of ['zo', 'zr']) { const q = b.x?.[k]; if (q && typeof q === 'object') for (const z in q) { const v = Math.min(+q[z] || 0, pi(k)), p = +a.x?.[k]?.[z] || 0; if (v <= p) continue; ((a.x ||= {})[k] ||= {})[z] = v; c = 1; if (k === 'zr') for (let n = p + 1; n <= v; n++) { const d = ['zs_', 'zl_', 'zm_'][n - 1] + z; (a.inv ||= {})[d] = (+a.inv[d] || 0) + (n === 2 ? 4 : 1); } } } const g = Number.isFinite(m?.sB) && m.imp === m.bImp ? (+b.s || 0) - m.sB : 0; if (g > 0) { a.s = (+a.s || 0) + Math.round(g); c = 1; } return c ? JSON.stringify(a) : e.s; } catch { return e.s; } }
+function fondi(e, mio, m) { try { const a = JSON.parse(e.s), b = JSON.parse(mio); let c = 0; const pi = k => (k === 'zr' ? 3 : 1e9); for (const k of ['zo', 'zr']) { const q = b.x?.[k]; if (q && typeof q === 'object') for (const z in q) { const v = Math.min(+q[z] || 0, pi(k)), p = +a.x?.[k]?.[z] || 0; if (v <= p) continue; ((a.x ||= {})[k] ||= {})[z] = v; c = 1; if (k === 'zr') for (let n = p + 1; n <= v; n++) { const d = ['zs_', 'zl_', 'zm_'][n - 1] + z; (a.inv ||= {})[d] = (+a.inv[d] || 0) + (n === 2 ? 4 : 1); } } } const fb = b.x?.fac, fa = a.x?.fac; if (+fb?.set > (+fa?.set || 0) && Array.isArray(fb.av) && fb.av.length) { const d = fb.av.at(-1); (a.x ||= {}).fac = { ...(fa || {}), set: fb.set, av: fb.av }; (a.inv ||= {})[d] = (+a.inv[d] || 0) + 1; c = 1; } let g = Number.isFinite(m?.sB) && m.imp === m.bImp ? (+b.s || 0) - m.sB : 0; { const mb = b.x?.zm || {}, ma = a.x?.zm || {}, gia = (m?.zB || '').split(','); for (const k in mb) { if (ma[k] !== undefined) { if (g > 0 && !gia.includes(k)) g = Math.max(0, g - (+mb[k] || 0)); } else { ((a.x ||= {}).zm ||= {})[k] = +mb[k] || 0; c = 1; } } } if (g > 0) { a.s = (+a.s || 0) + Math.round(g); c = 1; } return c ? JSON.stringify(a) : e.s; } catch { return e.s; } }
 
 export function collega(D, W = globalThis) {
   const su = new Set(), N = { stato: 'no', quando: 0, err: '', lista: null, cattivi: new Map(), vecchio: false }, mio = D.io.id;
@@ -48,7 +49,7 @@ export function collega(D, W = globalThis) {
   async function accogli(id, e, sha, insiste) {
     const nomi = new Set((await D.metas()).map(m => m.nome)), nome2 = (n, d) => { n = n.replace(/ \((telefono|tablet|computer|altro)?( ?\d+)?\)$/, '').slice(0, 26); let k = 1, x = `${n} (${d})`; while (nomi.has(x)) x = `${n} (${d} ${++k})`; return x; }; let passa = null, tolta = 0;
     const figlio = (x, r) => 'i' + firma(x + '|' + r), q = await D.passo(['m:' + id, 'i:' + id, 'm:' + figlio(id, e.rev)], (V, w) => {
-      const m = V['m:' + id], pulita = { base: e.rev, bImp: e.imp, cat: e.cat, sha, cB: e.cont || 0, sB: +e.g.s || 0 };
+      const m = V['m:' + id], pulita = { base: e.rev, bImp: e.imp, cat: e.cat, sha, cB: e.cont || 0, sB: +e.g.s || 0, zB: Object.keys(e.g.x?.zm || {}).join() };
       const fuso = () => fondi(e, V['i:' + id], m); const nuova = n => D.nuovaMeta(id, e.nome, e.g, { ...pulita, n, bn: n, lin: [[D.sess + 'n', n]], nN: e.nN, vN: e.vN, via: e.via, cN: e.nN, cV: e.vN, t: e.t, disp: e.disp, cont: e.cont || 0, ab: e.ab ?? null, foto: e.foto, da: e.da, prima: m?.prima });
       if (!m) { w['i:' + id] = e.s; w['m:' + id] = nuova(1); return 'nuova'; }
       // i nomi e il cestino: vince l'ultimo cambio contato, non quello con l'ora più tarda
@@ -78,7 +79,7 @@ export function collega(D, W = globalThis) {
     const V = await D.passo(['m:' + id, 'i:' + id]), m = V.ok && V.r['m:' + id], s = V.ok && V.r['i:' + id]; if (!m || !s) return; const camb = m.n > m.bn || !m.base, rev = camb ? `${mio}.${m.lin.at(-1)[0]}.${m.n}` : m.base, cat = camb && m.base ? [...m.cat, [m.base, m.bImp]].slice(-CATENA) : m.cat;
     const f = { f: 1, id, nome: m.nome, nN: m.nN, via: m.via, vN: m.vN, rev, imp: m.imp, cat, disp: camb ? D.io.nome : m.disp, cont: Math.round(m.cont || 0), ab: m.ab ?? null, t: m.t, da: m.da || undefined, foto: m.foto || undefined, ...(await stringi(s)) };
     const sha = await chiedi('isole_scrivi', { p_id: id, p_doc: JSON.stringify(f), p_cod: m.sha || null }, { viva, ms: 40000 }); if (typeof sha !== 'string') throw new Errore('rete');
-    await D.passo(['m:' + id], (V, w) => { const x = V['m:' + id]; if (x && x.base === m.base) w['m:' + id] = { ...x, sha, base: rev, bImp: m.imp, bn: Math.max(camb ? m.n : x.bn, 0), cat, cB: m.cont || 0, sB: soldiDi(s), cN: m.nN, cV: m.vN }; });
+    await D.passo(['m:' + id], (V, w) => { const x = V['m:' + id]; if (x && x.base === m.base) w['m:' + id] = { ...x, sha, base: rev, bImp: m.imp, bn: Math.max(camb ? m.n : x.bn, 0), cat, cB: m.cont || 0, sB: soldiDi(s), zB: premiDi(s), cN: m.nN, cV: m.vN }; });
   }
   // ---- un giro completo: prima si guarda, poi si manda ----
   let fila = Promise.resolve(), att = 0;

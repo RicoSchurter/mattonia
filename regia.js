@@ -7,7 +7,7 @@ body:is(.reg,.pg) #sgc{bottom:auto;top:calc(130px + var(--st))}
 #reg{position:fixed;left:12px;right:12px;bottom:calc(14px + var(--sb));max-width:440px;margin:auto;background:#fff;border-radius:22px;padding:9px 9px 11px;display:none;box-shadow:0 5px 0 #0002;z-index:4}body.reg #reg{display:block}#reg div{display:flex;align-items:center;gap:8px}#reg span{flex:1;padding-left:9px;font-size:18px;font-weight:600;line-height:1.2}#reg .bt{margin-top:8px}body.reg :is(#barra,#rich,#slot,#fel,#fum,#menub,#evg,#altra,#torna,#joy,#salta,#pgb,#quart,#isn,#zcard,.cassa,#orab){display:none!important}
 #dic{position:fixed;left:0;top:0;background:#fff;border-radius:16px;padding:9px 14px;font-size:17px;font-weight:500;line-height:1.2;pointer-events:none;max-width:min(250px,72vw);width:max-content;text-align:center;box-shadow:0 3px 12px #0003;z-index:3;opacity:0;transition:opacity .15s;will-change:transform}#dic.su{opacity:1}#dic::after{content:"";position:absolute;left:calc(50% + var(--f,0px));bottom:-6px;width:13px;height:13px;background:#fff;transform:translateX(-50%) rotate(45deg);border-radius:2px}body:has(#foglio.su) #dic,body:is(.cos,.pos,.int,.arr) #dic{opacity:0}
 @media (orientation:landscape) and (max-height:520px){#reg{left:auto;right:12px;bottom:10px;width:min(360px,46vw);margin:0}body #evg{max-width:min(400px,46vw)}body.giu:not(.reg) #evg:not([hidden]){top:calc(10px + var(--st));left:50%;transform:translateX(-50%)}}`;
-const NOMI = { polizia: 'In pattuglia', motop: 'Sulla moto', pompa: 'Con i pompieri' };
+const NOMI = { polizia: 'In pattuglia', motop: 'Sulla moto', pompa: 'Con i pompieri', ambulanza: 'In ambulanza' };
 // i modi di guardare: distanza, altezza, durata
 const MODI = { insieme: { d: 19, rx: .5, s: 7 }, dietro: { d: 20, rx: .38, s: 6 }, davanti: { d: 19, rx: .34, s: 5.5 }, fianco: { d: 21, rx: .4, s: 6 }, alto: { d: 46, rx: .88, s: 5 }, altro: { d: 24, rx: .42, s: 6.5 }, fermo: { d: 27, rx: .46, s: 9 }, largo: { d: 42, rx: .58, s: 8 } };
 
@@ -36,8 +36,8 @@ export class Regia {
   chiudi() { if (!this.on) return; const { k, q } = this, p = this.prima, C = k.C; this.esce(); if (q.vista === 'mezzo') q.cambiaVista('isola'); C.sg = C.sr = 0; if (p.v === 'cammina') { k.PG.resta = 1; return q.cambiaVista('cammina'); } k.vola(C.x, C.z, max(46, min(90, p.d)), undefined, 1.3, cl(p.rx, .45, .8)); }
   sali() { const { k, q } = this; if (q.vista === 'mezzo') return this.scena(); const m = this.mezzo(); if (!m) return; this.su = m; void k.MZ.elenco; k.sali(m.ide); document.body.classList.add('reg'); this.testi(); }
   scena() { this.q.cambiaVista('isola'); this.su = null; this.sh = null; this.taglio = 1; this.ult = null; document.body.classList.add('reg'); this.testi(); }
-  mezzo() { return (this.EV.vei || []).find(m => !m.man && !m.torna && !(m.t === 'pompa' && m.ferma)) || null; }
-  testi() { const e = this.EV.ev, g = e === this.e && e?.g, t0 = g ? g.t : 'Tutto a posto'; if (this.tx.textContent !== t0) this.tx.textContent = t0; const su = this.q.vista === 'mezzo', m = this.mezzo(), t = su ? 'Torna alla scena' : m ? (m.t === 'pompa' ? 'Sali con i pompieri' : m.t === 'motop' ? 'Sali sulla moto' : 'Sali in pattuglia') : ''; if (this.bo.hidden !== !t) this.bo.hidden = !t; if (t && this.bo.textContent !== t) this.bo.textContent = t; }
+  mezzo() { return (this.EV.vei || []).find(m => !m.man && !m.torna && !((m.t === 'pompa' || m.t === 'ambulanza') && m.ferma)) || null; }
+  testi() { const e = this.EV.ev, g = e === this.e && e?.g, t0 = g ? g.t : 'Tutto a posto'; if (this.tx.textContent !== t0) this.tx.textContent = t0; const su = this.q.vista === 'mezzo', m = this.mezzo(), t = su ? 'Torna alla scena' : m ? (m.t === 'pompa' ? 'Sali con i pompieri' : m.t === 'ambulanza' ? 'Sali in ambulanza' : m.t === 'motop' ? 'Sali sulla moto' : 'Sali in pattuglia') : ''; if (this.bo.hidden !== !t) this.bo.hidden = !t; if (t && this.bo.textContent !== t) this.bo.textContent = t; }
 
   // chi si guarda adesso
   sog() {

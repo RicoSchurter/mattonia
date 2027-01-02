@@ -9,6 +9,6 @@ const G = {
   negozi: [['Mangiare', (d) => (d.s?.cibo || 0) > 0], ['Botteghe', () => 1]],
   svago: [['Luna park', /^(giostra|labirinto|palloncini|autoscontri|calcinculo|salagiochi|montagne|ruota|stregata|circo)/], ['Spettacolo', /^(cinema|teatro|stadio|discoteca|museo|planetario|acquario|zoo|concert)/], ['Vacanza', /^(hotel|campeggio|bagnosole|terme|piscina)/], ['Parchi', /./]],
 };
-G.terra = [['Forme', /^(t_coll|t_monte|t_alto|al_catena|al_terr|al_valle|al_sella)$/], ['In alto', /^al_/], ['Acqua', /^(t_lago|t_fiume|mo_cascata|t_mare)$/], ['Isola', /^(t_terra|t_anello)$/], ['A mano', /./]]; G.montagna.unshift(['In alto', /^al_(piano|strada|borgo|alpe)$/], ['Forme', /^(t_|al_)/]);
+G.terra = [['Forme', /^(al_piano|t_coll|t_monte|t_alto|al_catena|al_terr|al_valle|al_sella)$/], ['In alto', /^al_/], ['Acqua', /^(t_lago|t_fiume|mo_cascata|t_mare)$/], ['Isola', /^(t_terra|t_anello)$/], ['A mano', /./]]; G.montagna.unshift(['In alto', /^al_(piano|strada|borgo|alpe)$/], ['Forme', /^(t_|al_)/]);
 const va = (r, d) => r instanceof RegExp ? r.test((d.era || d.id).replace(/^z_/, '')) : r(d);
 export function gruppi(cat, L) { const g = G[cat]; if (!g || L.length < 15) return null; const o = g.map(([n]) => [n, []]); for (const d of L) o[g.findIndex(([, r]) => va(r, d))][1].push(d); return o.filter(x => x[1].length); }

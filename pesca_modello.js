@@ -1,0 +1,58 @@
+// Laghetto delle trote: il disegno. Il lago è un buco vero nel prato (lo scava pesca.js), qui ci sono fondo, pontili, capanno e arco.
+import { Forma } from './motore.js'; import { uno } from './edifici.js';
+import { sasso, canne } from './acque_pezzi.js';
+const { hypot, cos, sin, atan2, PI, abs, max, min } = Math, LC = 0xB07A45, L2 = 0xBE8850, LS = 0x8A5A34, NE = 0x252A31, W = 0xF3EFE6, VE = 0x63B34C, R = 0xC7202A, GI = 0xF6BE1E, D0 = { d: 0 };
+export const PW = 24, PD = 18, CX = 11.2, CZ = 7.1;
+// la riva: tonda ma non troppo
+export const lagoQui = (x, z) => { const u = (x - CX) / 8.7, v = (z - CZ) / 5.3, a = atan2(v, u); return 1 + .09 * cos(2 * a + 1.1) + .06 * cos(3 * a + .4) + .035 * cos(5 * a) - hypot(u, v); };
+export const CELLE = (() => { const S = new Set(); for (let i = 1; i < PW - 1; i++) for (let j = 1; j < PD - 3; j++) if (lagoQui(i + .5, j + .5) > 0) S.add(i * 100 + j); return S; })(); export const eLago = (i, j) => CELLE.has(i * 100 + j);
+// posti: x, z, verso, quota del sedile, tappe da dove si entra
+const E1 = [12, 17.2], AP = [8.2, 13.6];
+export const POSTI = [
+  { x: 6.5, z: 6.05, r: PI, y: .3, v: [E1, AP, [8.2, 8], [6.5, 7.15]] }, { x: 9.9, z: 6.05, r: PI, y: .3, v: [E1, AP, [8.2, 8], [9.9, 7.15]] },
+  { x: 15.85, z: 5.45, r: -PI / 2, y: .3, v: [E1, [14.6, 17.3], [23.2, 17.3], [23.2, 6.2], [17.1, 5.5]] }, { x: 15.85, z: 7.05, r: -PI / 2, y: .3, v: [E1, [14.6, 17.3], [23.2, 17.3], [23.2, 6.2], [17.1, 7]] },
+  { x: 3.9, z: 12.3, r: PI - .25, y: 0, v: [E1, [8.2, 14], [3.9, 13.5]] }, { x: 13.9, z: 13.3, r: PI + .1, y: 0, v: [E1, [12.3, 14.4], [13.9, 14.4]] }];
+export const SEDE = .5;
+function panchetta(F, x, z, r, y) { uno(F, () => { const q = { d: 0, r: .7, q: [0, r, 0], qc: [x, y + .3, z] }; for (const s of [-.42, .3]) F.box(x + s, y, z - .22, .12, .42, .44, LS, q); F.box(x - .55, y + .4, z - .28, 1.1, .11, .26, LC, q); F.box(x - .55, y + .4, z + .01, 1.1, .11, .26, L2, q); }); uno(F, () => { const c = cos(r), s = sin(r), X = x + c * .85, Z = z - s * .85; F.cyl(X, y, Z, .2, .26, .42, 0x4FB4E8, 12); F.cyl(X, y + .4, Z, .27, .27, .05, W, 12); F.cyl(X, y + .38, Z, .22, .22, .04, 0x9AD7EC, 12); }); }
+// una trota appesa o in cima all'arco: corpo, pancia chiara, puntini, pinne
+export function trota(F, x, y, z, k, o = {}) { const q = o.q || [0, 0, 0], qc = [x, y, z], a = { d: 0, r: .25, q, qc }, c = o.c || 0x8C9A6A, G_ = k > 1; F.sfe(x, y, z, .5 * k, c, { ...a, qc }, 1.75, .62, .42, G_ ? 14 : 10, G_ ? 9 : 6); F.sfe(x, y - .07 * k, z, .46 * k, 0xE9DFC8, { ...a, qc }, 1.65, .5, .44, G_ ? 12 : 9, G_ ? 8 : 5); F.box(x - .62 * k, y - .05 * k, z - .215 * k, 1.1 * k, .09 * k, .43 * k, 0xE58A7A, { ...a, li: 1 }); for (const s of [-1, 1]) F.box(x - (1.02 * k), y - .02 * k, z - .04 * k, .36 * k, .2 * k, .08 * k, c, { ...a, li: 1, q: [q[0], q[1], q[2] + s * .55], qc: [x - .78 * k, y, z] }); F.box(x - .12 * k, y + .24 * k, z - .03 * k, .34 * k, .17 * k, .06 * k, 0x6F7D52, { ...a, li: 1 }); for (const s of [-1, 1]) F.sfe(x + .58 * k, y + .08 * k, z + s * .15 * k, .06 * k, NE, a, 1, 1, 1, 6, 4); for (let i = 0; i < 6; i += G_ ? 1 : 2) for (const s of [-1, 1]) F.sfe(x - .4 * k + i * .17 * k, y + .13 * k - (i % 2) * .05 * k, z + s * .185 * k, .03 * k, 0x4A5636, a, 1, 1, .5, 5, 3); }
+function salice(F, x, z) {
+  F.cyl(x, 0, z, .62, .4, 2.5, 0x7A5638, 12); uno(F, () => { for (let i = 0; i < 4; i++) { const a = i * 1.57 + .5; F.cyl(x, 2.1, z, .24, .12, 1.7, 0x7A5638, 8, { q: [cos(a) * .6, 0, sin(a) * .6], qc: [x, 2.2, z] }); } });
+  const C = [0x7DBB4E, 0x69A742, 0x8CC75B, 0x5F9C3C]; uno(F, () => { for (const [u, y, w, r, c] of [[0, 4.5, 0, 1.15, 0], [1.05, 3.95, .2, .95, 1], [-.95, 4, .45, .95, 2], [.2, 3.95, -1.05, .95, 1], [-.1, 3.9, 1.1, .92, 0], [.75, 4.35, .75, .8, 2], [-.7, 4.45, -.6, .85, 3]]) F.sfe(x + u, y, z + w, r, C[c], { r: .65 }, 1, .72, 1, 12, 7); });
+  // rami che scendono a tendina, piu' lunghi verso l'acqua
+  for (let g = 0; g < 2; g++) uno(F, () => { const N = g ? 20 : 15, R = g ? 1.95 : 1.3; for (let i = 0; i < N; i++) { const a = i / N * PI * 2 + g * .1, X = x + cos(a) * R * (1 + (i % 3) * .05), Z = z + sin(a) * R * (1 + (i % 3) * .05), h = 1.5 + ((i * 5) % 4) * .3 + (cos(a) > 0 ? .35 : 0), n = Math.round(h / .42); for (let k = 0; k < n; k++) F.box(X - .17 + (k % 2) * .05, 3.85 - (k + 1) * .42, Z - .09, .3, .4, .18, C[(i + k) % 4], { d: 0, li: 1, r: .6, q: [0, -a + PI / 2, 0], qc: [X, 3.8, Z] }); } });
+}
+function pino(F, x, z, k) { F.cyl(x, 0, z, .3 * k, .26 * k, 1 * k, 0x6B4A32, 9); for (let i = 0; i < 4; i++) { F.cyl(x, (.8 + i * .95) * k, z, (1.5 - i * .33) * k, (.55 - i * .12) * k, 1.15 * k, [0x2F7D3A, 0x378A42][i % 2], 12, { r: .6 }); } }
+export function pescasp(F) {
+  F.at(...F._o); F.k = 0;
+  // prato, a strisce, col buco del lago; fondo a due gradoni
+  uno(F, () => { for (let i = 0; i < PW; i++) for (let j = 0; j < PD;) { if (eLago(i, j)) { j++; continue; } let n = 0; while (j + n < PD && !eLago(i, j + n)) n++; F.box(i, -.3, j, 1, .32, n, i % 2 ? VE : 0x5DAD47, { d: 0, li: 1, r: .55 }); j += n; } });
+  uno(F, () => { for (const k of CELLE) { const i = Math.floor(k / 100), j = k % 100, d = lagoQui(i + .5, j + .5), f = d > .42 ? 2 : d > .16 ? 1 : 0; F.box(i, -2.36, j, 1, [1.15, .7, .25][f], 1, [0x9CC9A8, 0x56A9A6, 0x2F8799][f], { d: 0, li: 1, r: .8 }); } });
+  uno(F, () => { for (const [x, z, r] of [[5.4, 8.6, .5], [13.2, 4.3, .6], [12.6, 9.6, .42], [17.6, 8.6, .5]]) F.sfe(x, -1.75, z, r, 0x7E8F8A, D0, 1.2, .7, 1, 9, 6); });
+  // sentiero
+  uno(F, () => { for (let i = 0; i < 5; i++) { F.box(10.9, .02, 13.35 + i * .95, 1.05, .1, .9, i % 2 ? 0xE2D6B8 : 0xD5C7A4, { r: .8 }); F.box(12, .02, 13.35 + i * .95, 1.1, .1, .9, i % 2 ? 0xD5C7A4 : 0xE2D6B8, { r: .8 }); } }); uno(F, () => { for (let i = 0; i < 4; i++) F.cyl(8.25 + i * .72, .02, 13.9 + (i % 2) * .22, .42, .42, .1, 0xD5C7A4, 10, { r: .8 }); }); uno(F, () => { for (let i = 0; i < 7; i++) F.cyl(23.2 + (i % 2) * .14 - .07, .02, 6.3 + i * 1.6, .4, .4, .1, 0xD5C7A4, 10, { r: .8 }); });
+  // pontile a T
+  uno(F, () => { for (const [x, z] of [[7.1, 11.6], [9.3, 11.6], [7.1, 8.6], [9.3, 8.6], [5.2, 7.5], [11.2, 7.5], [5.2, 5.2], [11.2, 5.2], [8.2, 5.2]]) F.cyl(x, -2.3, z, .17, .17, 2.75, LS, 8); }); uno(F, () => { for (let i = 0; i < 11; i++) F.box(6.9, .14, 7.7 + i * .5, 2.6, .16, .46, i % 2 ? LC : L2, { r: .7 }); }); uno(F, () => { for (let i = 0; i < 13; i++) F.box(4.95 + i * .5, .14, 4.9, .46, .16, 2.8, i % 2 ? LC : L2, { r: .7 }); });
+  // pontile a est
+  uno(F, () => { for (const [x, z] of [[19.6, 5], [19.6, 7.5], [17.4, 5], [17.4, 7.5], [15, 4.7], [15, 7.8]]) F.cyl(x, -2.3, z, .17, .17, 2.75, LS, 8); }); uno(F, () => { for (let i = 0; i < 12; i++) F.box(14.7 + i * .5, .14, i < 5 ? 4.4 : 5, .46, .16, i < 5 ? 3.7 : 2.5, i % 2 ? LC : L2, { r: .7 }); });
+  for (const p of POSTI) panchetta(F, p.x, p.z, p.r, p.y);
+  // salvagente su un palo
+  uno(F, () => { F.cyl(21.6, 0, 8.3, .1, .1, 1.7, W, 8); for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2; F.box(21.6 + cos(a) * .42 - .13, 1.35 + sin(a) * .42 - .1, 8.36, .26, .2, .17, i % 3 ? W : R, { q: [0, 0, a + PI / 2], li: 1 }); } });
+  // capanno aperto davanti: canne, secchi, insegna
+  const X = 16.8, Z = 12.9, w = 5.4, p = 3.3; F.box(X, 0, Z, w, .22, p + .5, 0xC9B48A, { r: .8 }); uno(F, () => { for (let i = 0; i < 6; i++) F.box(X + .1, .22 + i * .44, Z + .1, w - .2, .42, .2, i % 2 ? 0xA9723F : 0xB88350, { r: .7 }); }); for (const x of [X + .1, X + w - .3]) uno(F, () => { for (let i = 0; i < 6; i++) F.box(x, .22 + i * .44, Z + .32, .2, .42, p - .6, i % 2 ? 0xB88350 : 0xA9723F, { r: .7 }); });
+  F.box(X + .3, .22, Z + p - .9, w - .6, .92, .5, 0x2F6F4E, { r: .6 }); F.box(X + .15, 1.14, Z + p - 1, w - .3, .12, .8, L2, { r: .6 }); uno(F, () => { for (let i = 0; i < 6; i++) { const x = X + .75 + i * .72; F.cyl(x, .5, Z + .5, .035, .02, 2.15, [R, 0x1B62B8, GI, 0x3E9A3A, 0xEE7B1E, 0x7A3FA8][i], 6, { q: [.06, 0, 0] }); F.cyl(x, .8, Z + .5, .07, .07, .22, NE, 8, { q: [.06, 0, 0] }); } }); uno(F, () => { for (const [x, c] of [[X + .8, 0x4FB4E8], [X + 1.4, GI]]) { F.cyl(x, 1.26, Z + p - .6, .15, .2, .3, c, 10); } F.box(X + 3.3, 1.26, Z + p - .85, .9, .28, .5, 0xC9975C); for (let i = 0; i < 3; i++) F.sfe(X + 3.5 + i * .25, 1.58, Z + p - .6, .1, [R, GI, W][i], {}, 1, 1, 1, 7, 5); });
+  for (const x of [X + .1, X + w - .32]) F.box(x, .22, Z + p - .1, .22, 2.66, .22, LS); F.colmo(X - .35, 2.88, Z - .35, w + .7, 1.5, p + 1.1, 0x2F6F4E, { r: .6 }); uno(F, () => { for (let i = 0; i < 4; i++) for (const s of [-1, 1]) F.box(X - .4, 3.05 + i * .36, Z + (p + .4) / 2 + s * (2.02 - i * .48) - .1, w + .8, .1, .2, 0x3E8A62, { r: .6 }); F.box(X - .42, 4.33, Z + (p + .4) / 2 - .14, w + .84, .16, .28, 0x245A3E); });
+  uno(F, () => { const z = Z + p + .8; for (const x of [X + 1, X + w - 1.1]) F.box(x, 2.72, z - .5, .1, .1, .6, LS); F.box(X + .5, 2.02, z, 4.4, .86, .12, LS); F.box(X + .6, 2.1, z + .05, 4.2, .7, .12, W); F.testo('CANNE', X + 1.02, 2.72, z + .13, .165, 0x1F5E5A, { li: 1 }); }); uno(F, () => { F.box(X + .32, 2.6, Z + p - .2, .12, .2, .3, NE); F.sfe(X + .38, 2.5, Z + p + .1, .15, 0xFFE2A0, { g: 2.6 }, 1, 1.2, 1, 8, 6); });
+  // rastrelliera con le trote del giorno
+  for (const x of [3.3, 7.3]) F.box(x - .1, 0, 15.4, .2, 2.35, .2, LS); F.box(3, 2.2, 15.42, 4.6, .16, .16, LC); uno(F, () => { for (let i = 0; i < 4; i++) { const x = 3.95 + i * .9; F.cyl(x, 1.95, 15.5, .02, .02, .28, NE, 4); trota(F, x, 1.35 - (i % 2) * .08, 15.5, .78 - (i % 3) * .1, { q: [0, 0, PI / 2], c: [0x8C9A6A, 0xA3A07A, 0x7E9478][i % 3] }); } }); uno(F, () => { F.box(3.5, 0, 15.95, 3.6, .1, .7, L2); F.box(4.5, .1, 16.05, 1.5, .85, .12, 0x2B3A33); F.box(4.42, .06, 16.03, 1.66, .95, .08, LC); for (let i = 0; i < 4; i++) { F.box(4.66, .74 - i * .15, 16.17, .5 + (i % 2) * .18, .05, .03, 0xCFD6D2, { li: 1 }); F.box(5.55, .74 - i * .15, 16.17, .24, .05, .03, GI, { li: 1 }); } });
+  // steccato davanti e arco con la trota
+  uno(F, () => { for (const [a, b] of [[.3, 9.9], [14.1, 23.7]]) { const n = Math.round((b - a) / 1.2), l = (b - a) / n; for (let i = 0; i <= n; i++) F.box(a + i * l - .1, 0, 17.45, .2, 1, .2, LS); for (const y of [.4, .75]) F.box(a, y, 17.5, b - a, .13, .1, LC); } });
+  for (const x of [10.1, 13.65]) { F.box(x, 0, 17.3, .3, 4.1, .3, LS); F.box(x - .1, 0, 17.2, .5, .3, .5, 0xA9A398); } F.box(9.6, 3.85, 17.25, 4.8, .3, .4, LC); uno(F, () => { for (const x of [10.7, 13.2]) F.cyl(x, 3.5, 17.45, .03, .03, .4, NE, 5); F.box(10.35, 2.72, 17.36, 3.35, .86, .16, 0x1F5E5A); F.box(10.27, 2.64, 17.38, 3.51, 1.02, .1, W); F.testo('TROTE', 10.64, 3.5, 17.52, .145, W, { li: 1 }); F.testo('TROTE', 10.64, 3.5, 17.2, .145, 0x1F5E5A, { li: 1, q: [0, PI, 0], qc: [12.02, 3.1, 17.36] }); }); uno(F, () => trota(F, 12.1, 4.72, 17.45, 1.55));
+  // piante e sassi: a gruppi, lasciando libera la riva dove si pesca
+  salice(F, 2.3, 2.9); pino(F, 21.7, 2.3, 1.05); pino(F, 19.3, 1.4, .8);
+  uno(F, () => { for (const [x, z, k, n] of [[1.9, 7.6, 1.05, 3], [2.2, 8.6, .7, 8], [18.9, 10.9, 1, 5], [19.8, 10.3, .7, 2], [14.6, 1.4, .95, 11], [13.7, 1.2, .6, 4]]) sasso(F, x, .05, z, k, n); });
+  for (const [x, z, n] of [[3.6, 4.6, 2], [4.3, 3.9, 5], [18.2, 9.7, 3], [17.4, 10.4, 7], [10.4, 2.3, 9], [11.3, 2.3, 4]]) uno(F, () => canne(F, x, -.45, z, n, n % 2 ? 1 : .85));
+  uno(F, () => { for (const [x, z, c] of [[1.2, 12.2, R], [1.7, 12.6, GI], [1.1, 13, 0xF08FC0], [22.6, 10.9, GI], [22.2, 11.3, W], [9.4, 16.3, R], [9, 16.7, GI], [14.8, 16.5, 0xF08FC0]]) { F.cyl(x, 0, z, .03, .03, .42, 0x3E9A3A, 5); F.sfe(x, .48, z, .15, c, {}, 1, .7, 1, 7, 5); F.sfe(x, .55, z, .06, c === GI ? 0xEE7B1E : GI, {}, 1, 1, 1, 5, 4); } });
+  F.porta = F.mondo(19.5, .22, 16.4);
+}
+void Forma; void abs; void max; void min;

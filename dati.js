@@ -37,14 +37,14 @@ CAT.push(...SO.NUOVI); CAT.push(...RICORDI); CAT.push(...DONI);
 for (const c of CAT) if (c.id === 'eliporto') c.piazzola = [12, 6, .78];
 for (const c of CAT) if (SB[c.id]) { c.da = SB[c.id][0] || undefined; c.c = SB[c.id][1]; }
 for (const c of CAT) if (c.p > 1) c.p = Math.max(2, Math.round(c.p * .65));
-mettiMonti(CAT);
+mettiMonti(CAT); acque(CAT);
 export const DEF = Object.fromEntries(CAT.map(c => [c.id, c])); piuGrandi(); mettiGrandi(CAT, DEF); for (const i in LISTINO) if (DEF[i]) { const [c, r] = LISTINO[i]; DEF[i].c = c; if (r) DEF[i].r = r; }
 export const RARI = CAT.filter(c => c.raro && !c.sett).map(c => c.id);
 export const BISOGNI = { casa: 'Casa', cibo: 'Cibo', svago: 'Svago', lavoro: 'Lavoro', natura: 'Natura', energia: 'Energia', trasporti: 'Trasporti', istruzione: 'Scuola e cultura', sicurezza: 'Sicurezza', salute: 'Salute', gioco: 'Giochi', sport: 'Sport', panche: 'Panchine', bellezza: 'Bellezza', quiete: 'Tranquillità', varieta: 'Negozi diversi', cultura: 'Arte e musica' };
 // richieste degli abitanti, una dopo l'altra
 export { RICHIESTE, ALTRE } from './richieste.js';
 
-import { eredi } from './grandi.js'; import { STANZE4 } from './misure.js'; Object.assign(STANZE, STANZE4); eredi(STANZE);
+import { voci as acque } from './acque_voci.js'; import { eredi } from './grandi.js'; import { STANZE4 } from './misure.js'; Object.assign(STANZE, STANZE4); eredi(STANZE);
 
 // ---- modelli rifatti ----
 import { abbellisci, piuGrandi } from './bello.js'; abbellisci(CAT, DEF);

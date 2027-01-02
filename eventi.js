@@ -6,7 +6,7 @@ import { alt } from './mondo.js';
 import { DEF } from './dati.js'; import { INSEGUE } from './inseguimento.js'; import { SOCCORSO } from './soccorso.js';
 import { gente, COSE as K, auto, scala, fiamma } from './corpi.js';
 const R = 0xC7202A, W = 0xF3EFE6, GI = 0xF6BE1E, NE = 0x252A31, BL = 0x1B62B8, VE = 0x3E9A3A, LE = 0xB07A45, PI = Math.PI, { min, max, abs, hypot, sin, cos, atan2, random, floor } = Math, cas = a => a[floor(random() * a.length)], rnd = (a, b) => a + random() * (b - a), ang = (a, b) => ((a - b) % (PI * 2) + PI * 3) % (PI * 2) - PI, sk = (a, b) => a + ',' + b, lim = (v, a, b) => v < a ? a : v > b ? b : v, LATI = [[0, -1], [1, 0], [0, 1], [-1, 0]];
-const MAG = [R, BL, GI, VE, 0xEE7B1E, 0x7A3FA8, 0xF08FC0, 0x29A7A0], PELLE = [0xF1C9A5, 0xE0AC7E, 0xC68642, 0x8D5A3B], GARAGE = { pompieri: [6.2, 6], polizia: [8.3, 8.2] }, NOTTE = () => U.n.value > .6;
+const MAG = [R, BL, GI, VE, 0xEE7B1E, 0x7A3FA8, 0xF08FC0, 0x29A7A0], PELLE = [0xF1C9A5, 0xE0AC7E, 0xC68642, 0x8D5A3B], GARAGE = { pompieri: [6.2, 6], pompierig: [6.2, 10.4], polizia: [8.3, 8.2] }, NOTTE = () => U.n.value > .6;
 const capodanno = () => { const d = new Date(), g = d.getDate(), m = d.getMonth(); return m === 11 && g === 31 || m === 0 && g === 1; };
 // quanto spesso esce ogni scena
 const PESI = { ambulanza: 1.7, ladro: 2, incendio: 1.2, gattino: 2, compleanno: 1.7, concerto: 1.8, mercato: 1.7, nozze: 1.5, parata: 1.7, botti: 1.9, festino: 2.2 };
@@ -127,7 +127,7 @@ export class Eventi {
     if (this.vei.includes(m)) { m.man = 1; for (m.sca = 1; m.sca > .05;) m.sca -= (yield) * 2; } this.via(m);
   }
   via(m, zitto) { this.zitto(m, 1); let i = this.vei.indexOf(m); if (i < 0) return; this.vei.splice(i, 1); i = this.V.M.indexOf(m); if (i >= 0) this.V.M.splice(i, 1); if (!zitto) for (let j = 0; j < 5; j++) this.V.fx.fumo(m.x + rnd(-1, 1), m.y + .6, m.z + rnd(-1, 1), .4, 0xF2F2F2); this.V.tipi[m.t]?.metti(m.n, 0, -60, 0, 0, .01); this.sveglio = 1; }
-  edificio(t) { return this.C.vivi.find(o => o.t === t && !o.volo && this.C.collegato(o)); }
+  edificio(t) { return this.C.vivi.find(o => (o.t === t || t === 'pompieri' && o.t === 'pompierig') && !o.volo && this.C.collegato(o)); }
   fianco(m, k = 1.55) { return [m.x - cos(m.ry) * k, m.z + sin(m.ry) * k]; } // il marciapiede accanto al mezzo, dal lato destro
 
   // ================= LADRO =================

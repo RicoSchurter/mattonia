@@ -5,9 +5,9 @@ import { Attori, Forma, GLIFI } from './motore.js'; import { DEF } from './dati.
 const { min, max, abs, hypot, sin, cos, atan2, random, floor, PI } = Math, cas = a => a[floor(random() * a.length)], rnd = (a, b) => a + random() * (b - a), ang = (a, b) => ((a - b) % (PI * 2) + PI * 3) % (PI * 2) - PI, lim = (v, a, b) => v < a ? a : v > b ? b : v;
 DEF.vigile = { id: 'vigile', n: 'Sicurino del traffico', cat: '', tipo: 'virt', p: 1, c: 0, W: 1, D: 1, s: {}, div: 0xF07A1E };
 export const FAM = { morto: 0, dentro: 0, tene: 0, rotta: null, gruppo: 1 };
-const SCUOLE = /^(scuola|asilo|istituto)$/, ORA = { via: 7.1, camp: 8.25, tardi: 8.8, ric0: 10, ric1: 10.72, fine: 12.5, comp: 14.4 };
+const SCUOLE = /^(scuolag?|asilo|istituto)$/, ORA = { via: 7.1, camp: 8.25, tardi: 8.8, ric0: 10, ric1: 10.72, fine: 12.5, comp: 14.4 };
 // cortile di ogni scuola nelle misure del disegno: r = dove si gioca [x, z, largo, lungo], f = file davanti alla porta [x...], z0 prima fila, v = punto di passaggio
-const CORTILI = { scuola: { r: [.9, 8.9, 8, 2.2], f: [6.6, 7.4, 5.4, 4.6, 8.3], z0: 9, v: [7, 9.4] }, asilo: { r: [4.6, 8, 3, 3.3], f: [5.6, 6.4, 4.8, 7.2], z0: 8.3, v: [6, 8.2] }, istituto: { r: [6.9, 12.6, 15, 3.8], f: [7.1, 7.9, 8.7, 6.3, 9.5], z0: 10.6, v: [8, 12.2] } };
+const CORTILI = { scuola: { r: [.9, 8.9, 8, 2.2], f: [6.6, 7.4, 5.4, 4.6, 8.3], z0: 9, v: [7, 9.4] }, scuolag: { r: [13.7, 12.2, 8.6, 4], f: [7.2, 8, 6.4, 8.8, 5.6], z0: 11, v: [9.6, 12.6] }, asilo: { r: [4.6, 8, 3, 3.3], f: [5.6, 6.4, 4.8, 7.2], z0: 8.3, v: [6, 8.2] }, istituto: { r: [6.9, 12.6, 15, 3.8], f: [7.1, 7.9, 8.7, 6.3, 9.5], z0: 10.6, v: [8, 12.2] } };
 const LEZ = ['impara a leggere', 'fa i conti', 'disegna una mappa', 'canta in classe', 'studia le stelle', 'fa ginnastica', 'fa un esperimento'];
 // gilet, berretto e paletta: si appoggiano sul corpo e si muovono con lui
 function divisa() {

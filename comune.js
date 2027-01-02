@@ -3,7 +3,7 @@ import { premioZone } from './zone.js';
 import { DEF, CAT } from './dati.js';
 const q1 = v => Math.max(0, Math.min(1, v));
 // lavori per cui serve aver studiato
-export const QUAL = /^(ospedaleg?|scuola|istituto|universitag?|tribunale|tribfed|parlamento|governo|ambasciata|banca|bancacen|borsa|assicura|grattacielo|tecnog?|laboratorio|robotg?|osservatorio|rampag?|spaziog?|dentista|vet|farmacia|municipio|giornale|radio|studiotvg?|congressig?|aeroporto|digag?|geotermg?|biblioteca|planetario|stelle)$/;
+export const QUAL = /^(ospedaleg?|scuolag?|istituto|universitag?|tribunale|tribfed|parlamento|governo|ambasciata|banca|bancacen|borsa|assicura|grattacielo|tecnog?|laboratorio|robotg?|osservatorio|rampag?|spaziog?|dentista|vet|farmacia|municipio|giornale|radio|studiotvg?|congressig?|aeroporto|digag?|geotermg?|biblioteca|planetario|stelle)$/;
 const pubb = d => d.tipo === 'ed' && (d.cat === 'servizi' || /^(stazioneg?|aeroporto|biblioteca|museog?)$/.test(d.id));
 export function societa(C) {
   if (C._so && C._soV === C.ver && C._soI === C._imp) return C._so; const ab = C.ab(), P = C.gente?.() || [], n = P.length, k = n ? ab / n : 1, c = e => n ? P.reduce((a, p) => a + (p.eta === e), 0) * k : ab * { bimbo: .25, adulto: .6, anziano: .15 }[e];

@@ -1,0 +1,7 @@
+// Pezzi piccoli della riva: sassi e canne. Solo disegno, così li usa anche il catalogo
+import { caso } from './motore.js';
+const { floor, sin, cos } = Math, RO = [0x969086, 0x857F78, 0xA9A398, 0x8B9096], VC = [0x4E9A3A, 0x5FAE43, 0x3F8A3C];
+// un sasso: un pezzo basso, uno sopra più piccolo, a volte il bottoncino
+export function sasso(F, x, y, z, k, n) { const c = RO[floor(caso(n, 4) * 4)], a = caso(n, 1) * 1.57, o = { r: .62, d: 0, q: [0, a, 0] }, w = k * (.86 + caso(n, 2) * .3), d = k * (.72 + caso(n, 3) * .3), h = k * (.42 + caso(n, 5) * .2); F.box(x - w / 2, y - .12, z - d / 2, w, h + .12, d, c, o); if (k > .7) { F.box(x - w * .32, y + h - .02, z - d * .32, w * .64, h * .5, d * .64, c, { ...o, q: [0, a + .3, 0] }); if (caso(n, 6) < .4) F.bott(x, y + h * 1.48, z, c, { d: 0, r: .62 }); } }
+// un ciuffo di canne: steli, foglie lunghe e qualche pannocchia marrone. Si piegano col vento
+export function canne(F, x, y, z, n, k = 1) { const N = 6 + floor(caso(n, 1) * 3), an = [4, x, y, z, .045]; for (let i = 0; i < N; i++) { const a = i * 2.4 + n, q = .1 + .34 * Math.sqrt(i / N), X = x + cos(a) * q, Z = z + sin(a) * q, h = (1.25 + caso(n, i + 3) * 1.15) * k, c = VC[i % 3]; if (i % 3 < 2) { F.cyl(X, y - .5, Z, .045, .035, h + .5, c, 5, { d: 0, an }); F.cyl(X, y + h, Z, .1, .09, .44, 0x6B3F1D, 7, { d: 0, an, r: .9 }); F.cyl(X, y + h + .44, Z, .02, .012, .2, 0xC9A86A, 4, { d: 0, an }); } F.box(X - .05, y - .4, Z - .015, .1, h * .9 + .4, .03, c, { d: 0, an, li: 1, q: [cos(a) * .24, a, sin(a) * .24], qc: [X, y - .4, Z] }); } }

@@ -32,7 +32,7 @@ export function pannello({ C, s, el, foglio, bott, fai, cambiato, avviso, snd, D
       T('l') && riga('', P(0), a[0], v => cambia(0, v)), T('l') && a[0] > 0 && riga('', LATO.map((t, i) => [i, t]), a[1], v => cambia(1, v)),
       T('a') && riga('', P(2), a[2], v => cambia(2, v)), T('a') && a[2] > 0 && riga('', LATO.map((t, i) => [i, t]), a[3], v => cambia(3, v)), T('a') && a[2] > 0 && riga('', SPECIE.map(([t, c], i) => [i, t, c]), a[4], v => cambia(4, v)),
       inc && T('t') && riga('Semafori', [[1, 'Sì'], [0, 'No']], a[5] ?? 1, v => cambia(5, v)),
-      bottone({ C, s, bott, fai, cambiato, snd, disegna }), (fer || tab === 't') && bott(dove === 1 ? 'Togli questa casella' : 'Togli la via', () => { const L = dove === 2 ? via(C, s) : prendi(), pr = L.map(q => [q.a, q.b, q.t, q]); let r = 0; for (const q of L) { r += C.resaStr(q); C.mettiStr(q.a, q.b, null, 0, 0, q.l); } C.soldi += r; fai(() => { C.soldi -= r; for (const [x, z, t, q] of pr) { C.str.set(C.kS(q), q); C.sporcaStr(x, z); } }); snd.clac(); chiudi(); cambiato(); avviso('Tolta'); }, 'gr')); };
+      C.gio?.strada(s), bottone({ C, s, bott, fai, cambiato, snd, disegna }), (fer || tab === 't') && bott(dove === 1 ? 'Togli questa casella' : 'Togli la via', () => { const L = dove === 2 ? via(C, s) : prendi(), pr = L.map(q => [q.a, q.b, q.t, q]); let r = 0; for (const q of L) { r += C.resaStr(q); C.mettiStr(q.a, q.b, null, 0, 0, q.l); } C.soldi += r; fai(() => { C.soldi -= r; for (const [x, z, t, q] of pr) { C.str.set(C.kS(q), q); C.sporcaStr(x, z); } }); snd.clac(); chiudi(); cambiato(); avviso('Tolta'); }, 'gr')); };
   disegna();
 }
 // l'incrocio ha il semaforo acceso? La stessa regola per il disegno, le auto e chi cammina

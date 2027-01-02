@@ -111,7 +111,11 @@ export class Facile {
   }
   // le strade vengono dritte anche se il dito trema; una svolta voluta fa un angolo netto
   retta(t, x, z, inizio) {
-    const c = v => giu(v / CASA) * CASA + 3; this.manca = null; if (inizio || !t?.u) { this.s0 = [x, z]; return [x, z]; } const [p, q] = t.u; if (ass(x - p * CASA - 3) > 24 && ass(z - q * CASA - 3) > 24) return [x, z]; const px = p * CASA + 3, pz = q * CASA + 3, tol = cl(34 * this.k.C.d * .00115 * 900 / innerHeight, CASA * .95, CASA * 2.2);
+    const c = v => giu(v / CASA) * CASA + 3; this.manca = null; if (inizio || !t?.u) { this.s0 = [x, z]; if (t) t.hi = [[x, z]]; return [x, z]; } const [p, q] = t.u;
+    // il dito va in diagonale: la strada lo segue in diagonale, pulita
+    { const H_ = t.hi ||= [this.s0 || [x, z]], u = H_[H_.length - 1]; if (Math.hypot(x - u[0], z - u[1]) > 1) H_.push([x, z]); while (H_.length > 2 && Math.hypot(x - H_[1][0], z - H_[1][1]) > 15) H_.shift(); const dx = x - H_[0][0], dz = z - H_[0][1], l = Math.hypot(dx, dz), r = Math.min(ass(dx), ass(dz)) / (Math.max(ass(dx), ass(dz)) || 1), sx = Math.sign(dx), sz = Math.sign(dz);
+      if (t.dg && (l > 9 && r < .36 || t.dg[2] !== sx || t.dg[3] !== sz)) { t.dg = null; t.ax = 0; t.hi = [[x, z]]; this.s0 = [p * CASA + 3, q * CASA + 3]; } if (!t.dg && l > 11 && r > .62) t.dg = [p, q, sx, sz];
+      if (t.dg) { const [a, b] = t.dg, k = Math.max(0, Math.round(((x - a * CASA - 3) * t.dg[2] + (z - b * CASA - 3) * t.dg[3]) / 2 / CASA)); return [(a + k * t.dg[2]) * CASA + 3, (b + k * t.dg[3]) * CASA + 3]; } if (!t.ax && r > .55 && l < 11.5) return [p * CASA + 3, q * CASA + 3]; } if (ass(x - p * CASA - 3) > 24 && ass(z - q * CASA - 3) > 24) return [x, z]; const px = p * CASA + 3, pz = q * CASA + 3, tol = cl(34 * this.k.C.d * .00115 * 900 / innerHeight, CASA * .95, CASA * 2.2);
     if (!t.ax) { const s = this.s0 || [px, pz], dx = x - s[0], dz = z - s[1]; if (Math.max(ass(dx), ass(dz)) < 3.4) return [px, pz]; if (ass(dx) >= ass(dz)) { if (ass(dz) > tol) this.manca = [x, z]; return [x, pz]; } if (ass(dx) > tol) this.manca = [x, z]; return [px, z]; }
     if (t.ax === 1) { if (ass(z - pz) < tol) return [x, pz]; if (ass(x - px) > CASA) { this.manca = [x, z]; return [x, pz]; } return [px, c(z)]; } if (ass(x - px) < tol) return [px, z]; if (ass(z - pz) > CASA) { this.manca = [x, z]; return [px, z]; } return [c(x), pz];
   }

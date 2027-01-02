@@ -1,12 +1,15 @@
 // Strade che salgono: ogni casella ha il suo livello. Un livello di dislivello per casella, il resto lo decide il percorso:
 // trincea o terrapieno se manca poco, viadotto se il terreno è molto più basso, galleria se è molto più alto.
-import { B } from './motore.js'; import { CASA, H, acquaA } from './mondo.js';
+import { B } from './motore.js'; import { CASA, H, acquaA } from './mondo.js'; import { pezzo, dove, punto as lungo } from './curve.js';
 const DIR = [[0, -1, 1], [1, 0, 2], [0, 1, 4], [-1, 0, 8]], lim = (v, a, b) => Math.max(a, Math.min(b, v));
 export const terreno = (a, b) => { const L = []; for (let i = 0; i < CASA; i++) for (let j = 0; j < CASA; j++) { const x = a * CASA + i, z = b * CASA + j, h = H(x, z); if (h > 0 && acquaA(x, z) === undefined) L.push(h); } if (L.length < 12) return null; L.sort((p, q) => p - q); return L[L.length >> 1]; };
 const retta = m => !(m & 10) || !(m & 5);
 // i due capi della casella, in livelli rispetto al suo centro: [asse, capo nord/ovest, capo sud/est]
-export function pendenza(C, s) { const m = C.maschera(s), v = m && !(m & 10) ? 1 : m && !(m & 5) ? 0 : -1; if (v < 0) return null; const e = k => { const [x, z, b] = DIR[k]; if (!(m & b)) return 0; const q = C.vicL(s, x, z), d = q.h - s.h; return d && retta(C.maschera(q)) ? d / 2 : d; }, p = e(v ? 0 : 3), q = e(v ? 2 : 1); return p || q ? [v, p, q] : null; }
-export const quota = (s, x, z) => { if (!s.pd) return 0; const [v, p, q] = s.pd, t = lim((v ? z - s.b * CASA : x - s.a * CASA) / CASA, 0, 1); return (p + (q - p) * t) * B; };
+export function pendenza(C, s) {
+  // curva larga: sale anche mentre gira. [2, capo A, capo B], con la quota presa lungo l'arco
+  const pz = pezzo(C, s); s._pz = pz; if (pz) { const e = k => { const q = C.vicL(s, DIR[k][0], DIR[k][1]); if (!q) return 0; const d = q.h - s.h; return d && (retta(C.maschera(q)) || pezzo(C, q)) ? d / 2 : d; }, p = e(pz.A), q = e(pz.B); return p || q ? [2, p, q] : null; }
+  const m = C.maschera(s), v = m && !(m & 10) ? 1 : m && !(m & 5) ? 0 : -1; if (v < 0) return null; const e = k => { const [x, z, b] = DIR[k]; if (!(m & b)) return 0; const q = C.vicL(s, x, z), d = q.h - s.h; return d && (retta(C.maschera(q)) || pezzo(C, q)) ? d / 2 : d; }, p = e(v ? 0 : 3), q = e(v ? 2 : 1); return p || q ? [v, p, q] : null; }
+export const quota = (s, x, z) => { if (!s.pd) return 0; const [v, p, q] = s.pd; if (v === 2) { const P = s._pz; if (!P) return 0; let d = dove(P, x, z, 3.4); if (!d) { let m = 1e9; for (let i = 0; i <= 8; i++) { const c = lungo(P, i / 8), e = (c[0] - x) ** 2 + (c[1] - z) ** 2; if (e < m) { m = e; d = [i / 8, 0]; } } } return (p + (q - p) * d[0]) * B; } const t = lim((v ? z - s.b * CASA : x - s.a * CASA) / CASA, 0, 1); return (p + (q - p) * t) * B; };
 // inclina i pezzi della casella
 export function inclina(M, pd) { const [v, p, q] = pd, P = M.p.slice(), A = M.a.slice(), f = (x, z) => (p + (q - p) * (v ? z : x) / CASA) * B; for (let i = 0; i < P.length; i += 3) P[i + 1] += f(P[i], P[i + 2]); for (let i = 0; i < A.length; i += 4) if (M.m[i + 3] > .5) A[i + 1] += f(A[i], A[i + 2]); return { ...M, p: P, a: A, luci: M.luci.map(l => [l[0], l[1] + f(l[0], l[2]), l[2]]) }; }
 // calcola i livelli lungo il tratto disegnato. T.v = caselle in ordine {a, b, nu}; T.T = terreno cambiato (si può disfare)

@@ -64,7 +64,7 @@ export class Sentieri {
   nodi(N, lega) {
     const da = [...this.m], st = N.map((n, i) => i); let giro = 1; for (const [, o] of da) o.rete = 0; while (giro) { giro = 0; for (const [d, o] of da) { if (o.rete) continue; const P = o.P; let be = null; for (const [t, p] of [[0, P[0]], [1, P[P.length - 1]]]) for (const i of st) { const n = N[i], l = hypot(n.x - p.x, n.z - p.z); if (l > 24 || be && l >= be.l || !this.piano(n, p, d)) continue; be = { l, i, t }; } if (!be) continue; o.rete = 1; giro = 1; const b = N.length; P.forEach((p, k) => { N.push({ x: p.x, z: p.z, y: p.y, v: [], s: { a: floor(p.x / 6), b: floor(p.z / 6), t: 'ter', y: p.y - .1, h: p.h, n: 0, sen: 1 } }); if (k) lega(b + k - 1, b + k); }); lega(be.t ? b + P.length - 1 : b, be.i); for (let k = 0; k < P.length; k++) st.push(b + k); } }
   }
-  piano(a, b, d) { const { G } = this.MO, n = Math.ceil(hypot(a.x - b.x, a.z - b.z) / .6); let y = a.y; for (let i = 1; i < n; i++) { const x = a.x + (b.x - a.x) * i / n, z = a.z + (b.z - a.z) * i / n, s = G.strA(x, z), h = G.suolo(x, z), o = G.chi.get(k2(floor(x), floor(z))); if (h < .9 || abs(h - y) > 1.35 || acquaA(floor(x), floor(z)) !== undefined || o && o.mo !== d && !s || s && i > 2) return 0; y = h; } return 1; }
+  piano(a, b, d) { const { G } = this.MO, n = Math.ceil(hypot(a.x - b.x, a.z - b.z) / .6); let y = a.y; for (let i = 1; i < n; i++) { const x = a.x + (b.x - a.x) * i / n, z = a.z + (b.z - a.z) * i / n, s = MA.vera(G, x, z), h = G.suolo(x, z), o = G.chi.get(k2(floor(x), floor(z))); if (h < .9 || abs(h - y) > 1.35 || acquaA(floor(x), floor(z)) !== undefined || o && o.mo !== d && !s || s && i > 2) return 0; y = h; } return 1; }
   // mete per la gente: la cima, per chi abita vicino a una strada collegata
   luoghi() { const { V, gita } = this.MO; for (const [d, o] of this.m) { if (!o.rete || !o.bel) continue; const e = o.P[o.P.length - 1], m = { k: 'svago', cima: d, x: e.x, z: e.z, y: e.y, fx: e.x, fz: e.z, via: [], nome: 'in cima al monte', ev: p => this.cima(gita.prendi(p), d) }; for (let i = 0; i < 2 + V.L.length / 50; i++) V.L.push(m, { ...m, k: 'mare' }); } }
   cima(R, d) {
@@ -80,3 +80,5 @@ export class Sentieri {
     foglio('Sentiero', bott('Vai in cima', () => { k.chiudi(); k.alto?.(); k.vola(e.x, e.z, 42, e.y + 2, 1.6, .5); }), riga('Lungo', o.P.length * 6 + ' metri'), riga('Sale di', su + ' metri'), d.l?.length && riga('Nel libro di vetta', d.l.slice(0, 5).join(', ')), !o.rete && el('p', 'pen', 'Parti vicino a una strada: così la gente ci sale.'), bott('Togli', () => { k.chiudi(); const i = S.indexOf(d); if (i < 0) return; S.splice(i, 1); G.soldi += q; k.fai(() => { S.splice(i, 0, d); G.soldi -= q; }); k.cambiato(); k.avviso('Tolto'); k.pillola(); k.sporco(); }, 'gr'));
   }
 }
+
+import * as MA from './marcia.js';

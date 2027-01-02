@@ -3,6 +3,7 @@
 import { B, caso, Forma } from './motore.js'; import { CASA, PEZ, H, acquaA, k2 } from './mondo.js';
 import { LATI, punto, dove, archi, firmaC } from './curve.js';
 import { pendenza } from './salite.js'; import { lampione } from './edifici.js'; import { portale } from './edifici2.js'; import { chioma } from './realismo.js';
+import { ferCurva, tramCurva, ferMappa } from './binari_disegno.js';
 const { PI, abs, min, max, hypot, cos, sin, floor, ceil, round, sign } = Math;
 const W = 0xF3EFE6, A = 0x4A4F57, Mc = 0xD3D6D9, Md = 0xC4C9CD, CO = 0xEDEAE2, CU = 0x3A3F47, RB = 0xC2453B, LE = 0x74492A, TE = 0xC8553D, RO = 0xF08FC0;
 const SAS = [0xB5AEA2, 0xA29B8F, 0x8D867B, 0xBDB5A4, 0x979084, 0xAFA797], MAL = 0x77706A;
@@ -10,7 +11,7 @@ const V = { d: 0, r: .6, li: 1 }, V7 = { d: 0, r: .75, li: 1 }, D0 = { d: 0 };
 const fino = (F, f) => { const t = F.te; F.te = 2; f(); F.te = t; };
 
 // ---- una corsia: il pezzo di strada in coordinate della casella. u = passi lungo la mezzeria, r = quanto a destra di chi va da A a B ----
-class Corsia {
+export class Corsia {
   constructor(p, x0, z0, pd) { this.p = p; this.x0 = x0; this.z0 = z0; this.L = p.L; this.q = pd ? [pd[1], pd[2]] : [0, 0]; this.T = [0]; for (const g of p.seg) this.T.push(this.T.at(-1) + g.l); }
   at(u, r = 0) { const q = punto(this.p, u / this.L, r); q[0] -= this.x0; q[1] -= this.z0; return q; }
   h(u) { const [a, b] = this.q; return (a + (b - a) * u / this.L) * B; }
@@ -20,17 +21,17 @@ class Corsia {
   // da passi misurati a distanza r a passi sulla mezzeria
   u(s, r) { const l = this.lun(r), g = this.p.seg; for (let i = 0; i < l.length; i++) { if (s <= l[i] + 1e-9 || i === l.length - 1) return this.T[i] + min(1, s / l[i]) * g[i].l; s -= l[i]; } return this.L; }
   // dove tagliare tra u0 e u1 perché l'arco sia liscio
-  taglia(u0, u1, r = 3) { const P = [u0]; for (let i = 0; i < this.p.seg.length; i++) { const g = this.p.seg[i], a = max(u0, this.T[i]), b = min(u1, this.T[i + 1]); if (b - a < 1e-6) continue; const n = g.R ? max(1, ceil((b - a) / g.R / .105 - 1e-6)) : 1; for (let k = 1; k <= n; k++) P.push(a + (b - a) * k / n); } void r; if (u1 - P.at(-1) > 1e-6) P.push(u1); else P[P.length - 1] = u1; return P; }
+  taglia(u0, u1, r = 3) { const P = [u0]; for (let i = 0; i < this.p.seg.length; i++) { const g = this.p.seg[i], a = max(u0, this.T[i]), b = min(u1, this.T[i + 1]); if (b - a < 1e-6) continue; const n = g.R ? max(1, ceil((b - a) / g.R / (this.fi || .105) - 1e-6)) : 1; for (let k = 1; k <= n; k++) P.push(a + (b - a) * k / n); } void r; if (u1 - P.at(-1) > 1e-6) P.push(u1); else P[P.length - 1] = u1; return P; }
 }
 const dritto = (s, v, pd) => { const x = s.a * CASA, z = s.b * CASA, g = v ? { x0: x + 3, z0: z, x1: x + 3, z1: z + 6, l: 6 } : { x0: x, z0: z + 3, x1: x + 6, z1: z + 3, l: 6 }; return new Corsia({ s, A: v ? 0 : 3, B: v ? 2 : 1, seg: [g], L: 6 }, x, z, pd); };
 export const corsiaDi = s => new Corsia(s._pz, s.a * CASA, s.b * CASA, s.pd);
 
 // striscia che segue la strada: da u0 a u1, da r0 a r1, da yb a yt (sopra il piano, oppure funzione di u = altezza nella casella)
 // o.e smusso · o.ca teste chiuse · o.no lati da saltare ('s' sinistra, 'd' destra, 't' sopra)
-export function nastro(F, C, u0, u1, r0, r1, yb, yt, c, o = V, { e = 0, ca = 1, no = '', giu = 0 } = {}) {
+export function nastro(F, C, u0, u1, r0, r1, yb, yt, c, o = V, { e = 0, ca = 1, no = '', giu = 0, pi = 0 } = {}) {
   if (u1 - u0 < 1e-4) return; F.ini(c, o); const U = C.taglia(u0, u1), fb = typeof yb === 'function' ? yb : u => C.h(u) + yb, ft = typeof yt === 'function' ? yt : u => C.h(u) + yt, e2 = min(e, (r1 - r0) / 3), k = .7071;
   if (e && U.length > 1) { const eu = min(e, (u1 - u0) / 3); if (U[1] - U[0] > eu * 1.5) U.splice(1, 0, u0 + eu); else U[1] = max(U[1], u0 + eu * .5); const n = U.length; if (U[n - 1] - U[n - 2] > eu * 1.5) U.splice(n - 1, 0, u1 - eu); }
-  const n = U.length, S = U.map((u, i) => { const te = e && (i === 0 || i === n - 1), g = C.at(u), y = ft(u); return { x: g[0], z: g[1], dx: g[2], dz: g[3], y0: fb(u), yl: y - e, t: te ? y - e : y, s: te ? (i ? .5 : -.5) : 0 }; });
+  const n = U.length, S = U.map((u, i) => { const te = e && !pi && (i === 0 || i === n - 1), g = C.at(u), y = ft(u); return { x: g[0], z: g[1], dx: g[2], dz: g[3], y0: fb(u), yl: y - e, t: te ? y - e : y, s: te ? (i ? .5 : -.5) : 0 }; });
   const V1 = (s, r, y, l, ny, f) => F.vert(s.x - s.dz * r, y, s.z + s.dx * r, -s.dz * l + s.dx * f, ny, s.dx * l + s.dz * f);
   // una faccia lunga: due file di punti con la stessa normale, condivisi tra un taglio e l'altro. l = verso destra, ny = in su
   const fac = (ra, ya, rb, yb, l, ny) => { const b = F.p.length / 3; for (const s of S) { const v = s.s && ny === 1; V1(s, ra, s[ya], l, v ? .866 : ny, v ? s.s : 0); V1(s, rb, s[yb], l, v ? .866 : ny, v ? s.s : 0); } for (let i = 0; i < n - 1; i++) { const a = b + i * 2; F.i.push(a, a + 1, a + 3, a, a + 3, a + 2); } };
@@ -49,7 +50,7 @@ export function posa(F, C, u, r, f, piatto = 1) {
 // ---- la strada ----
 // stessa firma di strada(): (F, tipo, maschera, seme, ponte, arredo). bo = lati con la bocca di una galleria
 export const curva = (s, bo = 0) => function (F, tipo, m, seme, ponte, arr = []) {
-  const C = corsiaDi(s), L = C.L, v = seme % 4;
+  const C = corsiaDi(s), L = C.L, v = tipo === 'tra' ? 0 : seme % 4; if (tipo === 'fer') { ferCurva(F, C, seme, ponte, m); return bocche(F, s, C, bo); }
   if (ponte) { nastro(F, C, 0, L, -3, 3, -1.1, -.15, 0xB9BEC4, D0, { ca: 0, giu: 1, no: 't' }); }
   if (tipo === 'ped') pedonale(F, C, seme); else if (tipo === 'ter') sterrata(F, C, seme); else {
     const bici = tipo === 'cic'; nastro(F, C, 0, L, -2.96, 2.96, -.14, .1, A, { d: 0, r: .75 }, { giu: ponte ? 0 : 1 });
@@ -58,10 +59,12 @@ export const curva = (s, bo = 0) => function (F, tipo, m, seme, ponte, arr = [])
     const n = max(1, round(L / 3)), l = min(1.4, L / n * .48); for (let i = 0; i < n; i++) nastro(F, C, (i + .5) * L / n - l / 2, (i + .5) * L / n + l / 2, -.06, .06, .1, .14, W, { d: 0, r: .6 });
     fino(F, () => { if (bici && v % 2 === 0) for (const k of [-1, 1]) posa(F, C, L / 2, k * 1.7, biciDipinta); else if (v === 1) posa(F, C, L * .28, 1, F => { F.cyl(0, .1, 0, .34, .34, .03, 0x6B727A, 12, D0); F.cyl(0, .125, 0, .26, .26, .015, 0x555B63, 12, D0); }); else if (v === 3) nastro(F, C, L * .52, L * .76, -1.1, -.3, .1, .112, 0x41464D, { d: 0, r: .9, li: 1 }); else if (v === 2 && !bici) posa(F, C, L * .74, -1.84, F => { F.box(-.15, .1, -.35, .3, .03, .7, 0x24282E, V); for (let i = 0; i < 4; i++) F.box(-.12, .125, -.3 + i * .17, .24, .014, .08, 0x8D949B, V); }); });
   }
+  if (tipo === 'tra') tramCurva(F, C);
   for (const q of arr) { if (q.u === undefined) continue; if (q.k === 'l') posa(F, C, q.u, q.r, F => { const k = F.k; lampione(F, 0, .2, 0); F.k = k; }, 0); else posa(F, C, q.u, q.r, F => albero(F, q), 0); }
   if (ponte) for (const k of [-1, 1]) parapettoP(F, C, k, ponte.c || W);
-  if (bo) for (const [l, u] of [[s._pz.A, 0], [s._pz.B, L]]) if (bo >> l & 1) { F.at(0, C.h(u), 0, 0); portale(F, 1 << l); F.at(0, 0, 0, 0); }
+  bocche(F, s, C, bo);
 };
+const bocche = (F, s, C, bo) => { if (bo) for (const [l, u] of [[s._pz.A, 0], [s._pz.B, C.L]]) if (bo >> l & 1) { F.at(0, C.h(u), 0, 0); portale(F, 1 << l); F.at(0, 0, 0, 0); } };
 function albero(F, q) { F.box(-.36, .1, -.36, .72, .16, .72, LE, D0); const an = { d: 0, an: [4, 0, .2, 0, .012] }; F.cyl(0, .2, 0, .12, .1, 1.5, LE, 6, D0); const s = .93 + .16 * caso(q.x * 3.7, q.z * 1.9); chioma(F, 0, 1.32 + s, 0, .96 * s, 1.05 * s, [0x57B04A, RO, 0xE39A2D][q.v], an); }
 // linguetta alle due teste: chiude lo smusso della casella dritta accanto
 const lingua = (F, C, y, c) => { for (const [u, k] of [[0, -1], [C.L, 1]]) posa(F, C, u, 0, F => F.box(-2.96, -.1, k > 0 ? -.01 : -.12, 5.92, y + .1, .13, c, { d: 0, r: .8, li: 1 })); };
@@ -85,8 +88,8 @@ const sotto = (s, x, z, h) => { const p = s._pz, d = p && dove(p, x + .5, z + .5
 export function scavo(C, x, z, h, P = archi(C)) { if (!P.P.size) return h; const L = P.D.get(floor(x / CASA) + ',' + floor(z / CASA)); if (!L) return h; h = scarpa(C, x, z, h, L); for (const p of L) if (!p.s.tu && acquaA(x, z) === undefined) h = sotto(p.s, x, z, h); return h; }
 // l'angolo che la curva lascia libero non resta un gradino quadrato: scende verso il prato di fuori, un livello per bottoncino
 function scarpa(C, x, z, h, L) {
-  const a = floor(x / CASA), b = floor(z / CASA), p = L.find(p => p.s.a === a && p.s.b === b), copre = (x, z) => L.some(p => dove(p, x + .5, z + .5, 3.4)); if (!p || p.s.ponte || p.s.tu || h > p.s.h || copre(x, z)) return h; let m = h;
-  for (const [i, j] of LATI) for (let k = 1; k <= CASA; k++) { const X = x + i * k, Z = z + j * k, A = floor(X / CASA), D = floor(Z / CASA); if (A === a && D === b) { if (copre(X, Z)) break; continue; } if (!C.pila(A, D).length) { const g = H(X, Z); m = min(m, max(1, g + k)); } break; } return m;
+  const a = floor(x / CASA), b = floor(z / CASA), p = L.find(p => p.s.a === a && p.s.b === b), copre = (x, z) => L.some(p => dove(p, x + .5, z + .5, 3.4)); if (!p || p.s.ponte || p.s.tu || h > p.s.h || copre(x, z)) return h; let m = h, su = 99;
+  for (const [i, j] of LATI) for (let k = 1; k <= CASA; k++) { const X = x + i * k, Z = z + j * k, A = floor(X / CASA), D = floor(Z / CASA); if (A === a && D === b) { if (copre(X, Z)) break; continue; } if (!C.pila(A, D).length) { const g = H(X, Z); m = min(m, max(1, g + k)); su = min(su, g); } break; } return su < 99 && su > m ? min(su, p.s.h) : m;
 }
 // le altezze di un pezzo di terra da disegnare, già scavate sotto le curve. f = altezze vere
 export function altezzeS(C, X, Z, f) { const P = archi(C), D = P.D; if (!D.size) return f; let si = 0; for (let a = floor((X - 3) / CASA); a <= floor((X + PEZ + 2) / CASA) && !si; a++) for (let b = floor((Z - 3) / CASA); b <= floor((Z + PEZ + 2) / CASA); b++) if (D.has(a + ',' + b)) { si = 1; break; } if (!si) return f; const N = PEZ + 6, x0 = X - 3, z0 = Z - 3, A = new Float64Array(N * N); for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) A[i * N + j] = scavo(C, x0 + i, z0 + j, f(x0 + i, z0 + j), P); return (x, z) => { const i = x - x0, j = z - z0; return i >= 0 && j >= 0 && i < N && j < N ? A[i * N + j] : f(x, z); }; }
@@ -105,11 +108,11 @@ export function studia(C, s, m, p) {
   if (!s._pz && !s.pd && s.h <= 3) return null; // in piano, dritta: niente da reggere
   const O = [], F = [], AR = archi(C); for (const [K, k, cu] of fianchi(s, m)) {
     const b = [], fu = []; let D = 0; for (let i = 0; i <= NS; i++) { const u = min(K.L - .02, max(.02, i * K.L / NS)), g = (r) => { const q = K.at(u, k * r); return [q[0] + K.x0, q[1] + K.z0]; }, [xi, zi] = g(2.6), [xo, zo] = g(3.35), [xe, ze] = g(3), dx = abs(xe - K.x0 - 3), dz = abs(ze - K.z0 - 3), bordo = !cu || max(dx, dz) > 2.985 && max(dx, dz) < 3.015; let y = !cu && !s.pd ? s.h : liv(C, xi, zi, AR); if (!bordo) y = min(y, liv(C, xo, zo, AR)); y = max(-3, y); const o = K.h(u) / B; b.push(y - s.h); D = max(D, o - (y - s.h)); const [x3, z3] = g(4.4), e = C.chiEd(floor(xo), floor(zo)) ? 99 : min(H(floor(xo), floor(zo)), H(floor(x3), floor(z3))); fu.push(s.h + o - e); }
-    const alto = fu.filter(d => d > 1.9).length, rail = (s.h > 3 || s.pd) && (alto >= 4 || alto >= 2 && max(...fu) > 3.5) ? 1 : 0, tipo = D < .3 ? 0 : D <= 3.6 ? 1 : 2; if (!tipo && !rail) continue; const P = tipo === 2 ? pilastri(C, s, K, k * 2.35, K.L > 6.5 ? 2 : 1) : []; O.push({ K, k, b, rail, tipo, P }); F.push([K.p.A, k, tipo, rail, tipo ? b.join('_') : '', P.map(q => q[0].toFixed(1) + '_' + q[1]).join('/')].join(',')); }
+    const alto = fu.filter(d => d > 1.9).length, rail = s.t !== 'fer' && (s.h > 3 || s.pd) && (alto >= 4 || alto >= 2 && max(...fu) > 3.5) ? 1 : 0, tipo = D < .3 ? 0 : D <= 3.6 ? 1 : 2; if (!tipo && !rail) continue; const P = tipo === 2 ? pilastri(C, s, K, k * 2.35, K.L > 6.5 ? 2 : 1) : []; O.push({ K, k, b, rail, tipo, P }); F.push([K.p.A, k, tipo, rail, tipo ? b.join('_') : '', P.map(q => q[0].toFixed(1) + '_' + q[1]).join('/')].join(',')); }
   return O.length ? { O, f: F.join(';') } : null;
 }
 // la malla dei sostegni di una casella, pronta e riusata quando è uguale
-export function sostegno(C, s, m, p) { const d = studia(C, s, m, p); if (!d) return null; const le = s.t === 'ter' || s.t === 'ped' ? 1 : 0, q = '§' + d.f + '|' + (s.pd ? s.pd.join('_') : '') + firmaC(s._pz) + '|' + le; let M = C.mod.get(q); if (M) return M.p.length ? M : null; const F = new Forma(); if (d.P) ponte(F, corsiaDi(s), d); else for (const o of d.O) { if (o.tipo === 1) muro(F, o); else if (o.tipo === 2) viadotto(F, o); if (o.rail) guardia(F, o, le); } M = F.p.length ? F.dati() : { p: [] }; C.mod.set(q, M); return M.p.length ? M : null; }
+export function sostegno(C, s, m, p) { const d = studia(C, s, m, p); if (!d) return null; const le = s.t === 'fer' ? 2 : s.t === 'ter' || s.t === 'ped' ? 1 : 0, q = '§' + d.f + '|' + (s.pd ? s.pd.join('_') : '') + firmaC(s._pz) + '|' + le; let M = C.mod.get(q); if (M) return M.p.length ? M : null; const F = new Forma(); if (d.P) ponte(F, corsiaDi(s), d); else for (const o of d.O) { if (le === 2 && o.tipo) nastro(F, o.K, 0, o.K.L, ...lat(o.k, 1.3, 3), -.2, .045, 0x9C9385, { d: 0, r: .95, li: 1 }, { ca: 1 }); if (o.tipo === 1) muro(F, o); else if (o.tipo === 2) viadotto(F, o); if (o.rail) guardia(F, o, le); } M = F.p.length ? F.dati() : { p: [] }; C.mod.set(q, M); return M.p.length ? M : null; }
 function ponte(F, K, d) { const G = 0x8D949B; if (d.p > 2) { posa(F, K, K.L / 2, 0, F => F.box(-3.2, -1.55, -.4, 6.4, .5, .8, 0x9FA5AB, D0)); for (const [u, y, r] of d.P) { const g = K.at(u, r), t = K.h(u) - 1.1; F.cyl(g[0], y * B - .4, g[1], .2, .2, t - y * B + .4, G, 10, D0); } return; } for (const [u, y] of d.P) { const g = K.at(u, 0), t = K.h(u) - 1, b = y * B - .6; F.cyl(g[0], b, g[1], 1.1, 1, t - b, G, 14, D0); if (t - b > 2.4) posa(F, K, u, 0, F => F.box(-2, -1.6, -2, 4, .6, 4, 0x9FA5AB, D0)); } }
 const lat = (k, a, b) => k > 0 ? [a, b] : [-b, -a];
 // muro a secco: corsi da mezzo mattone, sassi sfalsati, teste chiuse
@@ -143,5 +146,5 @@ export function anteprima(C, L, t) {
 // g = tela, x0 z0 = angolo della mappa, s = punti per bottoncino
 export function inMappa(g, q, x0, z0, s) {
   const p = q._pz, C = new Corsia(p, x0, z0, null), U = C.taglia(0, C.L), via = (r, l, c, tr) => { g.strokeStyle = c; g.lineWidth = Math.max(1, l * s); g.setLineDash(tr || []); g.beginPath(); U.forEach((u, i) => { const e = C.at(u, r); g[i ? 'lineTo' : 'moveTo'](e[0] * s, e[1] * s); }); g.stroke(); }; g.save(); g.lineCap = 'butt'; g.lineJoin = 'round';
-  if (q.t === 'ped') { via(0, 6, '#d9ccb0'); via(0, 4.6, '#e6dcc6'); } else if (q.t === 'ter') { via(0, 6, '#b98b57'); via(0, 4, '#c69a66'); } else { via(0, 6, '#d3cfc4'); via(0, 4, '#565c66'); if (q.t === 'cic') { via(-1.6, .8, '#c7564a'); via(1.6, .8, '#c7564a'); } const n = Math.max(1, round(C.L / 3)), k = C.L / n; g.lineDashOffset = -k * .25 * s; via(0, .34, '#f4ead0', [k * .5 * s, k * .5 * s]); } g.restore();
+  if (q.t === 'fer') ferMappa(g, via, s); else if (q.t === 'ped') { via(0, 6, '#d9ccb0'); via(0, 4.6, '#e6dcc6'); } else if (q.t === 'ter') { via(0, 6, '#b98b57'); via(0, 4, '#c69a66'); } else { via(0, 6, '#d3cfc4'); via(0, 4, '#565c66'); if (q.t === 'cic') { via(-1.6, .8, '#c7564a'); via(1.6, .8, '#c7564a'); } const n = Math.max(1, round(C.L / 3)), k = C.L / n; g.lineDashOffset = -k * .25 * s; via(0, .34, '#f4ead0', [k * .5 * s, k * .5 * s]); } g.restore();
 }

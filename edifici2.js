@@ -1,5 +1,5 @@
 // Negozi con marchi inventati, servizi, svago, arredo, pezzi, strade
-import { binariTram } from './tram.js';
+import { binariTram } from './tram.js'; import { fer } from './binari_disegno.js';
 import { B, caso, Forma } from './motore.js'; import { chioma, semaforo as semaf } from './realismo.js';
 import { segna } from './strisce.js'; import { rifinisci, terra } from './bello_strade.js'; import { fin, lampione, panca, porta, scritta, uno } from './edifici.js';
 const W = 0xF3EFE6, R = 0xC7202A, BL = 0x1B62B8, VE = 0x3E9A3A, GI = 0xF6BE1E, AR = 0xEE7B1E, LE = 0x74492A, LC = 0xB07A45, GR = 0x8D949B, GC = 0xC6CBD0, NE = 0x252A31, VT = 0x86C9E8, TE = 0xC8553D, VS = 0x1F6F35, RO = 0xF08FC0, VI = 0x7A3FA8, TQ = 0x29A7A0, CR = 0xFBEBCB, BU = 0xFFF3D0, LU = 0xFFE2A8;
@@ -197,7 +197,7 @@ function curvaS(F, tipo, m, mr) {
 }
 export function strada(F, tipo, m, seme, ponte, arr = [], sf = 1, zb = 0, sq = 0) {
   if (tipo === 'zeb') { tipo = 'asf'; zb = m === 8 ? 1 : m === 1 ? 2 : 0; }
-  if (tipo === 'fer') return binari(F, m, ponte);
+  if (tipo === 'fer') return fer(F, m, ponte, seme, sostegni);
   const A = 0x4A4F57, Mc = 0xD3D6D9, N = m & 1, E = m & 2, S = m & 4, O = m & 8, n = (N ? 1 : 0) + (E ? 1 : 0) + (S ? 1 : 0) + (O ? 1 : 0), D = { d: 0 }, mr = (x, z, w, d, h = .22) => { for (let i = 0; i < Math.max(w, d); i++) w > d ? F.box(x + i, 0, z, 1, h, d, i % 2 ? Mc : 0xC4C9CD, D) : F.box(x, 0, z + i, w, h, 1, i % 2 ? Mc : 0xC4C9CD, D); };
   if (ponte) { F.box(0, -1.1, 0, 6, .95, 6, 0xB9BEC4, D); sostegni(F, ponte); if (ponte.p) { F.cyl(3, -1 - (ponte.h || 6), 3, 1.1, 1, ponte.h || 6, 0x8D949B, 14, D); F.box(1, -1.6, 1, 4, .6, 4, 0x9FA5AB, D); } }
   if (terra(F, tipo, m, seme)) { } else if (tipo === 'ter') { F.box(0, -.14, 0, 6, .24, 6, 0x9A7040, { d: 0, r: .95 }); const g = (x, z, w, d, c) => F.box(x, .02, z, w, .12, d, c, { d: 0, r: .95 }); for (let i = 0; i < 9; i++) g(.3 + caso(seme, i) * 4.8, .3 + caso(i, seme) * 4.8, .5 + caso(i, 3) * .8, .4 + caso(i, 9) * .6, [0x8A6236, 0xA97E4C, 0x916839][i % 3]); if ((N && S) || n < 2) for (const x of [1.7, 3.7]) g(x, 0, .6, 6, 0x7C5730); if (E && O) for (const z of [1.7, 3.7]) g(0, z, 6, .6, 0x7C5730); for (const [b, x, z, w, d] of [[N, 0, 0, 6, .5], [S, 0, 5.5, 6, .5], [O, 0, 0, .5, 6], [E, 5.5, 0, .5, 6]]) if (!b) { for (let i = 0; i < 4; i++) { const q = caso(seme + i, x + z) * 5, X = w > d ? q + .3 : x + .2, Z = w > d ? z + .2 : q + .3; i % 2 ? F.sfe(X, .12, Z, .22, 0x9B948A, { d: 0 }, 1.2, .7, 1, 6, 4) : F.box(X, .05, Z, .3, .35, .12, 0x5DA845, { d: 0, an: [4, X, 0, Z, .1] }); } } }

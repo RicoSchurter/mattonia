@@ -25,8 +25,8 @@ function banchine(C) {
 // quanto va veloce il treno adesso: rallenta, si ferma con il convoglio in mezzo alla banchina, riparte piano
 export function passoTreno(V, t, dt) {
   const B = banchine(V.C), VM = 6.2; if (!B.length || t.x === undefined) { t.fs = null; return VM; } if (t.fo > 0) { t.fo -= dt; t.ve = 0; return 0; }
-  const D = [[0, -1], [1, 0], [0, 1], [-1, 0]][t.do], ax = D[0] ? 0 : 1, v = D[0] + D[1], p = ax ? t.z : t.x, q = ax ? t.x : t.z; let vt = VM, ok = 0;
-  for (const b of B) { if (b.ax !== ax || abs(b.riga - q) > 1.2 || t.di !== t.do) continue; const f = b.c + v * min(b.m - 2.5, (t.n - 1) * 1.8), d = (f - p) * v, id = b.o.id + '|' + b.riga; if (d < -1.2 || d > 16) { if (t.fu === id && abs(d) < b.m * 2 + 6) ok = 1; continue; } if (t.fu === id) { ok = 1; continue; } if (d < .1) { t.fu = id; t.fs = b.o; t.fo = 6.5; t.ve = 0; return 0; } vt = min(vt, sqrt(5 * d) + .12); ok = 1; }
+  const D = [[0, -1], [1, 0], [0, 1], [-1, 0]][t.do], ax = D[0] ? 0 : 1, v = D[0] + D[1], p = ax ? t.pz : t.px, q = ax ? t.px : t.pz; let vt = VM, ok = 0;
+  for (const b of B) { if (b.ax !== ax || abs(b.riga - q) > 1.2 || t.di !== t.do) continue; const f = b.c + v * min(b.m - 2.5, (t.n - 1) * 1.975), d = (f - p) * v, id = b.o.id + '|' + b.riga; if (d < -1.2 || d > 16) { if (t.fu === id && abs(d) < b.m * 2 + 6) ok = 1; continue; } if (t.fu === id) { ok = 1; continue; } if (d < .1) { t.fu = id; t.fs = b.o; t.fo = 6.5; t.ve = 0; return 0; } vt = min(vt, sqrt(5 * d) + .12); ok = 1; }
   if (!ok) t.fu = null; t.fs = null; t.ve = min(vt, (t.ve ?? VM) + 2.2 * dt); return t.ve;
 }
 // un treno è qui? se i binari toccano la stazione si aspetta che sia fermo

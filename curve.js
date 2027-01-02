@@ -6,16 +6,17 @@ import { B } from './motore.js'; import { DEF } from './dati.js'; import { CASA,
 const { PI, abs, min, max, hypot, cos, sin, atan2, floor, round } = Math;
 export const LATI = [[0, -1], [1, 0], [0, 1], [-1, 0]], RAGGI = { 1: 3, 2: 6, 3: 9, 4: 15 }, NOMI = [[1, 'Ad angolo'], [2, 'Morbida'], [3, 'Ampia'], [4, 'Grande']];
 const sk = (a, b) => a + ',' + b, lato = (x, z) => x ? (x > 0 ? 1 : 3) : z > 0 ? 2 : 0, cifre = m => (m & 1) + (m >> 1 & 1) + (m >> 2 & 1) + (m >> 3 & 1);
-// i tipi che sanno curvare. Binari e tram: quando il loro disegno è pronto si aggiungono qui
-export const CURVA = new Set(['asf', 'via', 'cic', 'ped', 'ter']);
+import { ferma, equa, nodo, posaNodo } from './curve_capi.js';
+// i tipi che sanno curvare
+export const CURVA = new Set(['asf', 'via', 'cic', 'ped', 'ter', 'fer', 'tra']);
 
 // ---- quanto può essere larga questa curva ----
 // dà { s, R, u, v, n } con u e v i due lati, oppure null. terra = 0: la terra non conta (chi disegna la scava)
 export function raggio(C, s, { terra = 1, voglio, natura = 1 } = {}) {
   if (s.tu || !CURVA.has(s.t)) return null; const m = C.maschera(s); if (cifre(m) !== 2 || m === 5 || m === 10) return null; const L = [0, 1, 2, 3].filter(i => m >> i & 1), cu = voglio ?? s.cu ?? 0; if (cu === 1) return null;
   // quante caselle dritte ci sono da ogni parte, e quanto ne è libero
-  const gambe = L.map(d => { const [x, z] = LATI[d]; let q = s, n = 0, L_ = 3; while (n < 2) { q = C.vicL(q, x, z); if (!q || q.t !== s.t || q.tu || q.ar?.[6]) break; const k = C.maschera(q), dr = x ? 10 : 5; if (k & ~dr) { /* in fondo c'è un'altra curva: la casella prima si divide a metà */ if (n && cifre(k) === 2 && (q.cu ?? 0) !== 1) L_ -= 3; break; } n++; L_ += 6; } return L_; });
-  const mx = min(...gambe); for (const R of [15, 9, 6]) { if (R > mx || cu && R > RAGGI[cu] || !cu && R > (sale(C, s, L) ? 9 : 6)) continue; const c = { s, R, u: L[0], v: L[1] }; if (libero(C, c, terra, natura)) return c; } return null;
+  const gambe = L.map(d => { const [x, z] = LATI[d]; let q = s, n = 0, L_ = 3; while (n < 2) { q = C.vicL(q, x, z); if (!q || q.t !== s.t || q.tu || q.ar?.[6]) break; const fe = ferma(C, s, q, d); if (fe) { if (fe === 2) L_ += 3; break; } const k = C.maschera(q), dr = x ? 10 : 5; if (k & ~dr) { /* in fondo c'è un'altra curva: la casella prima si divide a metà */ if (n && cifre(k) === 2 && (q.cu ?? 0) !== 1) L_ -= 3; break; } n++; L_ += 6; } return L_; });
+  const mx = min(...gambe); for (const R of [15, 9, 6]) { if (R > mx || cu && R > RAGGI[cu] || !cu && R > (s.t === 'fer' ? 15 : sale(C, s, L) ? 9 : 6)) continue; const c = { s, R, u: L[0], v: L[1] }; if (libero(C, c, terra, natura)) return c; } return null;
 }
 const sale = (C, s, L) => L.some(d => { const q = C.vicL(s, ...LATI[d]); return q && q.h !== s.h; });
 // gli oggetti, in una griglia da 24: si rifà solo quando cambiano le curve
@@ -36,7 +37,7 @@ const altoQui = () => 2; // la salita può portare la strada più su di quanto �
 export function archi(C) {
   const v = C.ver + '.' + (C.acV || 0) + '.' + (C.cuV || 0); if (C._cu && C._cuv === v) return C._cu; C._cuv = v; C._cug = null; const P = new Map(), D = new Map(), cu = C._cu = { P, D, K: new Map() };
   const K = []; for (const s of C.str.values()) { const c = raggio(C, s, C.terra0 ? { terra: 0 } : {}); if (c) K.push(c); } K.sort((a, b) => b.R - a.R); const pieno = new Map(), me = (q, l) => C.kS(q) + '/' + l;
-  for (const S of scalette(C)) posaDiagonale(C, S, P, pieno, me);
+  for (const S of scalette(C)) (S.pz ? posaNodo : posaDiagonale)(C, S, P, pieno, me); equa(C, K, pieno, me);
   for (const c of K) {
     // le caselle toccate: per ogni parte, intere o solo la metà vicina
     const { s } = c, gambe = [c.u, c.v].map(d => { const G = []; let q = s; for (let r = c.R - 3; r > .01; r -= 6) { q = C.vicL(q, ...LATI[d]); G.push([q, r >= 6]); } return G; }), usi = [me(s, 9)]; gambe.forEach((G, i) => { const d = [c.u, c.v][i]; for (const [q, tutta] of G) { usi.push(me(q, (d + 2) % 4)); if (tutta) usi.push(me(q, d)); } }); if (usi.some(k => pieno.has(k))) { const altri = RAGGI[2] < c.R ? raggio(C, s, { voglio: c.R > 9 ? 3 : 2 }) : null; if (altri && altri.R < c.R) { altri.u = c.u; altri.v = c.v; K.push(altri); } continue; } for (const k of usi) pieno.set(k, c); cu.K.set(C.kS(s), c);
@@ -60,7 +61,7 @@ function scalette(C) {
   for (const s0 of C.str.values()) {
     const a0 = ang(s0); if (!a0 || visti.has(s0)) continue; visti.add(s0); const c = [s0], di = [a0]; // si va avanti dai due lati finché la scaletta continua
     const capi = [0, 1].map(v => { let s = s0, d = a0[v], al = a0[1 - v]; for (; ;) { const q = C.vicL(s, ...LATI[d]); if (!q || q.t !== s0.t) return { q, d }; const a = ang(q), ven = (d + 2) % 4, u = a && a.find(i => i !== ven); if (!a || u !== (al + 2) % 4 || c.includes(q)) return { q, d }; visti.add(q); if (v) { c.push(q); } else c.unshift(q); al = ven; d = u; s = q; } }); void di; if (c.length < 2) { visti.delete(s0); continue; }
-    const dr = ({ q, d }) => { if (!q || q.t !== s0.t || q.tu || q.ar?.[6] || q.l !== s0.l) return 0; const m = C.maschera(q); return !(m & ~(LATI[d][0] ? 10 : 5)); }; if (dr(capi[0]) && dr(capi[1]) && c.every(s => largoD(C, s, ang(s)))) R.push({ c, capi, lati: c.map(ang) });
+    const dr = ({ q, d }) => { if (!q || q.t !== s0.t || q.tu || q.ar?.[6] || q.l !== s0.l) return 0; const m = C.maschera(q); return !(m & ~(LATI[d][0] ? 10 : 5)); }; const la = c.map(ang), e = capi.map((k, i) => dr(k) && ferma(C, c[i ? c.length - 1 : 0], k.q, k.d) !== 1); if (!c.every((s, i) => largoD(C, s, la[i]))) continue; if (e[0] && e[1]) R.push({ c, capi, lati: la }); else { const n = nodo(C, c, capi, la, e); if (n) R.push(n); }
   } return R;
 }
 // lo spazio nell'angolo interno: la diagonale ci entra di poco

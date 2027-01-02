@@ -18,7 +18,7 @@ export class Banca {
   passo(dt) { const d = this.debito; if (!d) return; const { G } = this.k; if (G.libero) return; const s = this.s, q = min(d, G.rendita() * PARTE / 60 * dt); G.soldi = max(0, G.soldi - q); s.d = d - q; if (s.d < .5) this.fine(); }
   fine() { const s = this.s, { k } = this; s.d = s.t = 0; k.sporco(); k.snd.festa?.(); k.avviso('Hai restituito tutto. La Banca ringrazia!', 4200); }
   chiedi(v) { const s = this.s, { k } = this; if (!(v > 0) || v > this.limite() - s.d + 1) return false; k.G.soldi += v; s.d += v; s.t = max(s.t, 0) + v; s.n++; s.r = (+s.r || 0) + v; this.b.hidden = true; k.sporco(); k.snd.moneta?.(); k.snd.festa?.(); k.avviso(`La Banca ti dà ${k.fmt(v)} monete`, 3400); this.q.stato(); return true; }
-  tutto() { const s = this.s, { k } = this; if (k.G.soldi < s.d) return; const d = s.d, t = s.t; k.G.soldi -= d; this.fine(); k.fai(() => { const q = this.s; k.G.soldi += d; q.d += d; q.t = max(q.t, t); }); this.q.stato(); }
+  tutto() { const s = this.s, { k } = this; if (k.G.soldi < s.d) return; const d = s.d, t = s.t; k.G.soldi -= d; s.z = (+s.z || 0) + 1; s.zq = d; this.fine(); k.fai(() => { const q = this.s; q.z = max(0, (+q.z || 0) - 1); k.G.soldi += d; q.d += d; q.t = max(q.t, t); }); this.q.stato(); }
   // nella pagina del Comune
   riquadro(dopo) {
     const { k } = this, el = k.el, d = this.debito, f = el('div', 'bca'), h = el('h3'), T = this.tagli(); h.innerHTML = ICO; h.append('La Banca'); f.append(h);
@@ -27,9 +27,11 @@ export class Banca {
   }
   apri() { const { k } = this; k.foglio('La Banca', this.riquadro(() => this.apri()), this.propria() ? null : k.el('p', 'nt', 'Se costruisci la Banca sull’isola, puoi chiedere il doppio.')); }
   // che cosa fa crescere le entrate adesso
+  migliore() {
+    const { k } = this, { G } = k, s = societa(G), L = CAT.filter(d => d.tipo === 'ed' && d.r && d.p && !d.raro && !d.lib && !d.mare && !d.monte && G.sbloccato(d)); if (!L.length) return null; const vuoti = s.adulti <= s.occ && G.ab() > 0, d = vuoti ? CAT.filter(c => c.ab && c.tipo === 'ed' && !c.raro && !c.monte && G.sbloccato(c)).sort((a, b) => G.costo(a) / a.ab - G.costo(b) / b.ab)[0] : L.sort((a, b) => b.r / (G.costo(b) + 40) / (1 + G.conta(b.id) * .6) - a.r / (G.costo(a) + 40) / (1 + G.conta(a.id) * .6))[0]; return d ? { d, vuoti } : null;
+  }
   cresci() {
-    const { k } = this, { G } = k, s = societa(G), L = CAT.filter(d => d.tipo === 'ed' && d.r && d.p && !d.raro && !d.lib && !d.mare && !d.monte && G.sbloccato(d)); if (!L.length) return null; const vuoti = s.adulti <= s.occ && G.ab() > 0, d = vuoti ? CAT.filter(c => c.ab && c.tipo === 'ed' && !c.raro && !c.monte && G.sbloccato(c)).sort((a, b) => G.costo(a) / a.ab - G.costo(b) / b.ab)[0] : L.sort((a, b) => b.r / (G.costo(b) + 40) / (1 + G.conta(b.id) * .6) - a.r / (G.costo(a) + 40) / (1 + G.conta(a.id) * .6))[0]; if (!d) return null;
-    const f = k.el('div', 'bca'), h = k.el('h3'); h.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l5.500-6 4 4L20 7.500M14.500 7.500H20V13"/></svg>'; h.append('Entrate più alte'); f.append(h, k.el('p', '', vuoti ? 'Servono persone che lavorano. Con più case ne arrivano.' : `Guadagna fino a ${k.fmt(d.r)} monete al minuto.`)); const b = k.el('button', 'tu', 'Costruisci: ' + d.n); b.style.marginTop = 0; b.onclick = () => { k.chiudi(); k.apriCostruisci(d.cat); k.scegli(d); }; f.append(b); return f;
+    const { k } = this, M = this.migliore(); if (!M) return null; const { d, vuoti } = M, f = k.el('div', 'bca'), h = k.el('h3'); h.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l5.500-6 4 4L20 7.500M14.500 7.500H20V13"/></svg>'; h.append('Entrate più alte'); f.append(h, k.el('p', '', vuoti ? 'Servono persone che lavorano. Con più case ne arrivano.' : `Guadagna fino a ${k.fmt(d.r)} monete al minuto.`)); const b = k.el('button', 'tu', 'Costruisci: ' + d.n); b.style.marginTop = 0; b.onclick = () => { k.chiudi(); k.apriCostruisci(d.cat); k.scegli(d); }; f.append(b); return f;
   }
   // hai in mano una cosa che costa più di quello che hai: il bottone c'è già
   guarda(d, c) { const m = d && d.c > 0 && document.body.className === 'pos' ? c - this.k.G.soldi : 0; if (m > 0) { this.ma = 1; this.serve(`Mancano ${ceil(m)} monete`); } else if (this.ma) { this.ma = 0; clearTimeout(this.tb); this.b.hidden = true; } }

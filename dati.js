@@ -1,7 +1,7 @@
 // Catalogo: tutto quello che si può mettere sull'isola
 import * as E from './edifici.js';
 import * as G from './edifici2.js';
-import { SB, LISTINO } from './sblocchi.js'; import { metti as mettiMonti } from './monti_voci.js'; import * as N3 from './edifici3.js'; import * as N4 from './edifici4.js'; import * as N5 from './edifici5.js'; import * as N6 from './edifici6.js'; import * as N7 from './edifici7.js'; import * as N8 from './edifici8.js'; import * as N9 from './edifici9.js'; import * as N10 from './edifici10.js'; import * as N11 from './edifici11.js'; import { STANZE } from './interni.js'; import * as SO from './sorprese.js'; import { RICORDI } from './ricordi.js'; import { mettiGrandi } from './grandi.js';
+import { SB, LISTINO } from './sblocchi.js'; import { metti as mettiMonti } from './monti_voci.js'; import * as N3 from './edifici3.js'; import * as N4 from './edifici4.js'; import * as N5 from './edifici5.js'; import * as N6 from './edifici6.js'; import * as N7 from './edifici7.js'; import * as N8 from './edifici8.js'; import * as N9 from './edifici9.js'; import * as N10 from './edifici10.js'; import * as N11 from './edifici11.js'; import { STANZE } from './interni.js'; import * as SO from './sorprese.js'; import { RICORDI } from './ricordi.js'; import { DONI } from './zone_doni.js'; import { mettiGrandi } from './grandi.js';
 export const CATEG = [['strade', 'Strade'], ['terra', 'Terreno'], ['case', 'Case'], ['negozi', 'Negozi'], ['lavoro', 'Lavoro'], ['svago', 'Svago'], ['sport', 'Sport'], ['servizi', 'Servizi'], ['viaggi', 'Viaggi'], ['storia', 'Storia'], ['montagna', 'Montagna'], ['natura', 'Natura'], ['arredo', 'Arredo'], ['animali', 'Animali'], ['pezzi', 'Pezzi'], ['speciali', 'Speciali']];
 const MU = [0xF2D58C, 0x9CC5B4, 0xF0B7A4, 0x8FC7D9, 0xF3EFE6, 0xC9B3DD], TT = [0xC8553D, 0x4A4F57, 0x6D3A2E, 0x35596B, 0x1B62B8, 0x5A3D78];
 export const COL = [0xC7202A, 0xEE7B1E, 0xF6BE1E, 0x8CCB45, 0x3E9A3A, 0x29A7A0, 0x4FB4E8, 0x1B62B8, 0x7A3FA8, 0xF08FC0, 0xF3EFE6, 0xC6CBD0, 0x8D949B, 0x252A31, 0x74492A, 0xD9C7A5];
@@ -33,7 +33,7 @@ const lib = (id, n, c, da, o) => ed(id, n, 'pezzi', c, 12, 12, 12, 12, 'n', F =>
 CAT.splice(CAT.findIndex(c => c.cat === 'pezzi'), 0, lib('mia_casa', 'La mia casa', 45, 0, { ab: 4, idee: ['casa', 'casa3', 'villa'] }), lib('mio_market', 'Il mio supermercato', 60, 0, { r: 60, s: { cibo: 18 }, p: 4, idee: ['market', 'galleria'] }), lib('mio_bar', 'Il mio bar', 110, 0, { r: 52, s: { cibo: 8, svago: 9 }, p: 3, idee: ['bar', 'pizzeria', 'gelateria'] }), lib('mio_negozio', 'Il mio negozio', 180, 10, { r: 70, s: { svago: 9 }, p: 3, idee: ['moda', 'giochi', 'libri'] }), lib('mio_svago', 'Il mio parco', 120, 12, { s: { svago: 16, natura: 6 }, idee: ['parcogiochi', 'giostra', 'parco'] }));
 for (const x of [...N3.NUOVI, ...N4.NUOVI, ...N5.NUOVI, ...N6.NUOVI, ...N7.NUOVI, ...N8.NUOVI, ...N9.NUOVI, ...N10.NUOVI, ...N11.NUOVI]) if (!CAT.some(c => c.id === x.id)) CAT.push({ tipo: 'ed', k: 1.25, ...x });
 Object.assign(STANZE, N3.STANZE, N4.STANZE, N5.STANZE, N6.STANZE, N7.STANZE, N8.STANZE, N9.STANZE, N10.STANZE, N11.STANZE);
-CAT.push(...SO.NUOVI); CAT.push(...RICORDI);
+CAT.push(...SO.NUOVI); CAT.push(...RICORDI); CAT.push(...DONI);
 for (const c of CAT) if (c.id === 'eliporto') c.piazzola = [12, 6, .78];
 for (const c of CAT) if (SB[c.id]) { c.da = SB[c.id][0] || undefined; c.c = SB[c.id][1]; }
 for (const c of CAT) if (c.p > 1) c.p = Math.max(2, Math.round(c.p * .65));
@@ -48,3 +48,5 @@ import { eredi } from './grandi.js'; eredi(STANZE);
 
 // ---- modelli rifatti ----
 import { abbellisci, piuGrandi } from './bello.js'; abbellisci(CAT, DEF);
+// corrente e acqua arrivano in tutta l'isola, anche da un angolo lontano e senza strada (Rico, 02.01.2027)
+for (const c of CAT) if (c.tipo === 'ed' && (c.s?.energia || 0) >= 10) c.sola = c.luogo = 1;

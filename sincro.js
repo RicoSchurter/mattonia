@@ -23,7 +23,7 @@ class Errore extends Error { constructor(tipo, m) { super(m || tipo); this.tipo 
 
 // da un'altra versione della stessa isola si tengono sempre le monete guadagnate qui e le stelle delle zone
 const soldiDi = s => { try { return +JSON.parse(s).s || 0; } catch { return 0; } };
-function fondi(e, mio, m) { try { const a = JSON.parse(e.s), b = JSON.parse(mio); let c = 0; for (const k of ['zo', 'zd']) { const q = b.x?.[k]; if (q && typeof q === 'object') for (const z in q) if (+q[z] > (+a.x?.[k]?.[z] || 0)) { ((a.x ||= {})[k] ||= {})[z] = +q[z]; c = 1; } } const g = Number.isFinite(m?.sB) ? (+b.s || 0) - m.sB : 0; if (g > 0) { a.s = (+a.s || 0) + Math.round(g); c = 1; } return c ? JSON.stringify(a) : e.s; } catch { return e.s; } }
+function fondi(e, mio, m) { try { const a = JSON.parse(e.s), b = JSON.parse(mio); let c = 0; for (const k of ['zo', 'zd']) { const q = b.x?.[k]; if (q && typeof q === 'object') for (const z in q) if (+q[z] > (+a.x?.[k]?.[z] || 0)) { ((a.x ||= {})[k] ||= {})[z] = +q[z]; c = 1; } } const g = Number.isFinite(m?.sB) && m.imp === m.bImp ? (+b.s || 0) - m.sB : 0; if (g > 0) { a.s = (+a.s || 0) + Math.round(g); c = 1; } return c ? JSON.stringify(a) : e.s; } catch { return e.s; } }
 
 export function collega(D, W = globalThis) {
   const su = new Set(), N = { stato: 'no', quando: 0, err: '', lista: null, cattivi: new Map(), vecchio: false }, mio = D.io.id;
@@ -60,7 +60,7 @@ export function collega(D, W = globalThis) {
       let k = rango(m, e.rev); for (const c of e.cat) k = Math.max(k, rango(m, c[0])); const ki = k ? (rango(m, e.rev) === k ? e.imp : e.cat.find(c => rango(m, c[0]) === k)?.[1]) : null;
       if (rango(m, e.rev)) { w['m:' + id] = { ...m, ...R, ...pulita, bn: k }; return 'uguale'; }
       const bn = Math.max(m.bn, k), bImp = k > m.bn ? ki : m.bImp, tocc = m.n > bn && m.imp !== bImp, loro = e.imp !== bImp;
-      const prendi = () => { D.copia(w, id, V['i:' + id], m, 'sostituita'); w['i:' + id] = fuso(); w['m:' + id] = { ...nuova(m.n + 1), ...R, prima: m.prima }; return 'presa'; };
+      const prendi = () => { D.copia(w, id, V['i:' + id], m, 'sostituita'); const F = w['i:' + id] = fuso(), due = F !== e.s ? { n: m.n + 2, lin: [[D.sess + 'n', m.n + 2]], cB: (e.cont || 0) - 1e6 } : null; w['m:' + id] = { ...nuova(m.n + 1), ...R, prima: m.prima, ...due }; return 'presa'; }; // se qui c'era qualcosa in più (monete, stelle), la somma torna online
       if (e.imp === m.imp) { if (m.n > bn && m.t > e.t) { w['m:' + id] = { ...m, ...R, ...pulita, bn }; return 'uguale'; } return prendi(); }
       if (!tocc) { if (loro && R.via && !e.via) { R.via = 0; R.vN++; } if (m.n > bn && !loro && m.t > e.t) { w['m:' + id] = { ...m, ...R, ...pulita, bn }; return 'uguale'; } return prendi(); }
       if (R.via) { R.via = 0; R.vN++; delete R.u; tolta = 0; }

@@ -1,7 +1,7 @@
 // Catalogo: tutto quello che si può mettere sull'isola
 import * as E from './edifici.js';
 import * as G from './edifici2.js';
-import { SB } from './sblocchi.js'; import { metti as mettiMonti } from './monti_voci.js'; import * as N3 from './edifici3.js'; import * as N4 from './edifici4.js'; import * as N5 from './edifici5.js'; import * as N6 from './edifici6.js'; import * as N7 from './edifici7.js'; import * as N8 from './edifici8.js'; import * as N9 from './edifici9.js'; import * as N10 from './edifici10.js'; import * as N11 from './edifici11.js'; import { STANZE } from './interni.js'; import * as SO from './sorprese.js'; import { RICORDI } from './ricordi.js'; import { mettiGrandi } from './grandi.js';
+import { SB, LISTINO } from './sblocchi.js'; import { metti as mettiMonti } from './monti_voci.js'; import * as N3 from './edifici3.js'; import * as N4 from './edifici4.js'; import * as N5 from './edifici5.js'; import * as N6 from './edifici6.js'; import * as N7 from './edifici7.js'; import * as N8 from './edifici8.js'; import * as N9 from './edifici9.js'; import * as N10 from './edifici10.js'; import * as N11 from './edifici11.js'; import { STANZE } from './interni.js'; import * as SO from './sorprese.js'; import { RICORDI } from './ricordi.js'; import { mettiGrandi } from './grandi.js';
 export const CATEG = [['strade', 'Strade'], ['terra', 'Terreno'], ['case', 'Case'], ['negozi', 'Negozi'], ['lavoro', 'Lavoro'], ['svago', 'Svago'], ['sport', 'Sport'], ['servizi', 'Servizi'], ['viaggi', 'Viaggi'], ['storia', 'Storia'], ['montagna', 'Montagna'], ['natura', 'Natura'], ['arredo', 'Arredo'], ['animali', 'Animali'], ['pezzi', 'Pezzi'], ['speciali', 'Speciali']];
 const MU = [0xF2D58C, 0x9CC5B4, 0xF0B7A4, 0x8FC7D9, 0xF3EFE6, 0xC9B3DD], TT = [0xC8553D, 0x4A4F57, 0x6D3A2E, 0x35596B, 0x1B62B8, 0x5A3D78];
 export const COL = [0xC7202A, 0xEE7B1E, 0xF6BE1E, 0x8CCB45, 0x3E9A3A, 0x29A7A0, 0x4FB4E8, 0x1B62B8, 0x7A3FA8, 0xF08FC0, 0xF3EFE6, 0xC6CBD0, 0x8D949B, 0x252A31, 0x74492A, 0xD9C7A5];
@@ -38,7 +38,7 @@ for (const c of CAT) if (c.id === 'eliporto') c.piazzola = [12, 6, .78];
 for (const c of CAT) if (SB[c.id]) { c.da = SB[c.id][0] || undefined; c.c = SB[c.id][1]; }
 for (const c of CAT) if (c.p > 1) c.p = Math.max(2, Math.round(c.p * .65));
 mettiMonti(CAT);
-export const DEF = Object.fromEntries(CAT.map(c => [c.id, c])); piuGrandi(); mettiGrandi(CAT, DEF);
+export const DEF = Object.fromEntries(CAT.map(c => [c.id, c])); piuGrandi(); mettiGrandi(CAT, DEF); for (const i in LISTINO) if (DEF[i]) { const [c, r] = LISTINO[i]; DEF[i].c = c; if (r) DEF[i].r = r; }
 export const RARI = CAT.filter(c => c.raro && !c.sett).map(c => c.id);
 export const BISOGNI = { casa: 'Casa', cibo: 'Cibo', svago: 'Svago', lavoro: 'Lavoro', natura: 'Natura', energia: 'Energia', trasporti: 'Trasporti', istruzione: 'Scuola e cultura', sicurezza: 'Sicurezza', salute: 'Salute', gioco: 'Giochi', sport: 'Sport', panche: 'Panchine', bellezza: 'Bellezza', quiete: 'Tranquillità', varieta: 'Negozi diversi', cultura: 'Arte e musica' };
 // richieste degli abitanti, una dopo l'altra

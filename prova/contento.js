@@ -37,21 +37,22 @@ function guarda(C) {
     const v = h.v = {}; for (const k in P) { let m = 0; const Q = P[k], L = B[k]?.[1]; if (!L) continue; for (const q of Q) { const d = hypot(q[0] - h.x, q[1] - h.z) - q[2]; const a = vic(max(0, d), L); if (a > m) { m = a; if (m === 1) break; } } v[k] = m; }
     let b = 0, n = 0; const a0 = floor(h.x / 12), b0 = floor(h.z / 12); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const c = G.get((a0 + i) * 1e4 + b0 + j); if (!c) continue; const f = abs(i) < 2 && abs(j) < 2 ? 1 : .45; b += c[0] * f; n += c[1] * f; }
     for (let i = 0; i < 8; i++) { const x = floor(h.x + [22, 15, 0, -15, -22, -15, 0, 15][i]), z = floor(h.z + [0, 15, 22, 15, 0, -15, -22, -15][i]); if (acquaA(x, z) !== undefined || H(x, z) < 1) { b += 2; n += 1; break; } } // l'acqua davanti a casa è un regalo
-    v.bellezza = b / 9; v.natura = n / 7; let r = 0; for (const q of R) r += q[2] * q1(1.25 - hypot(q[0] - h.x, q[1] - h.z) / q[3]); v.quiete = q1(1 - r * (1 - .35 * min(1, n / 10))); const T = new Set(); for (const q of G.t || []) if (hypot(q[0] - h.x, q[1] - h.z) < 52) T.add(q[2]); v.varieta = T.size / 8;
+    v.bellezza = b / 13; v.natura = n / 9; let r = 0; for (const q of R) r += q[2] * q1(1.25 - hypot(q[0] - h.x, q[1] - h.z) / q[3]); v.quiete = q1(1 - r * (1 - .35 * min(1, n / 10))); const T = new Set(); for (const q of G.t || []) if (hypot(q[0] - h.x, q[1] - h.z) < 52) T.add(q[2]); v.varieta = T.size / 8;
   }
   return { S, CA, V: C.ver };
 }
+const DOPO = /^(energia|trasporti|istruzione|sicurezza|salute|sport|cultura)$/, offre = C => { const A = C.aperti(); if (C._vN !== A.size) { C._vN = A.size; C._vS = new Set(CAT.filter(c => !c.raro && !c.lib && (!c.da || A.has(c.id))).flatMap(c => [...Object.keys(c.s || {}).filter(k => c.s[k] >= (/^(energia|trasporti)$/.test(k) ? 9 : 15)), c.cat === 'sport' ? 'sport' : '', CULT[c.era || c.id] > 5 ? 'cultura' : ''])); } return C._vS; };
 // i numeri: prima quanto ce n'è per tutti, poi quanto è vicino a ogni casa
 function conto(C, D) {
   const ab0 = C.ab(), ab = max(1, ab0 > 80 ? 80 + (ab0 - 80) * .5 : ab0), so = societa(C), gr = .74 + .26 * q1((ab0 - 6) / 130), S = D.S, chi = { gioco: so.bimbi, panche: so.anziani, energia: max(1, ab - 6) }, cap = k => min(3.6, (S[k] || 0) / max(1, (chi[k] ?? ab) * B[k][2] * gr)), T = {}, N = {}, W = {}, lav = so.adulti ? q1(1 - so.disoc / so.adulti * 1.15) : .6;
-  for (const k of VOCI) { const [p, , , a, b] = B[k]; W[k] = p * q1((ab0 - a) / max(1, b - a)); if (k === 'gioco' && !so.bimbi || k === 'panche' && !so.anziani) W[k] = 0; T[k] = N[k] = 0; }
+  for (const k of VOCI) { const [p, , , a, b] = B[k]; W[k] = p * q1((ab0 - a) / max(1, b - a)); if (DOPO.test(k) && !C.libero && !offre(C).has(k)) { if (W[k] > .2) (C._mV ||= new Set()).add(k); W[k] = 0; } else C._mV?.delete(k); if (k === 'gioco' && !so.bimbi || k === 'panche' && !so.anziani) W[k] = 0; T[k] = N[k] = 0; }
   const gente = new Map(); for (const p of C.gente?.() || []) { const L = gente.get(p.casa); L ? L.push(p.eta) : gente.set(p.casa, [p.eta]); }
   for (const h of D.CA) {
     const v = h.v, u = h.u = {}; u.cibo = sazio(cap('cibo') * (.35 + .8 * (v.cibo || 0))); u.natura = sazio(.3 * cap('natura') + .8 * min(3.6, v.natura)); u.lavoro = lav * (.72 + .28 * (v.lavoro || 0)); u.bellezza = sazio(v.bellezza); u.quiete = v.quiete * .95; u.energia = sazio(cap('energia') * 1.15); u.varieta = sazio(v.varieta);
     for (const k of ['gioco', 'trasporti', 'svago', 'istruzione', 'panche', 'sicurezza', 'salute', 'sport', 'cultura']) u[k] = sazio(cap(k) * (.35 + .8 * (v[k] || 0)));
     const L = gente.get(h.o) || ['adulto', 'adulto', 'bimbo'], n = h.n / L.length; let a = 0, b = 0; for (const e of L) { const I = CHI[e] || CHI.adulto; for (const k of VOCI) { const w = W[k] * (I[k] ?? 1) * n; if (!w) continue; T[k] += u[k] * w; N[k] += w; a += u[k] * w; b += w; } } h.tot = b ? a / b : .6;
   }
-  const v = []; let a = 0, b = 0; for (const k of VOCI) if (N[k] > 0) { v.push([k, T[k] / N[k], W[k]]); a += T[k]; b += N[k]; } if (ab0 >= 1) v.unshift(['casa', 1, 0]); const B2 = v.filter(x => x[2] > .15).map(x => x[1]).sort((a, b) => a - b), m = b ? a / b : .6, bas = B2.length > 3 ? (B2[0] + B2[1]) / 2 : m, kk = min(1, ab0 / 14), pu = q1((m * .84 + bas * .16) / .98);
+  const v = []; let a = 0, b = 0; for (const k of VOCI) if (N[k] > 0) { v.push([k, T[k] / N[k], W[k]]); a += T[k]; b += N[k]; } if (ab0 >= 1) v.unshift(['casa', 1, 0]); const B2 = v.filter(x => x[2] > .15).map(x => x[1]).sort((a, b) => a - b), m = b ? a / b : .6, bas = B2.length > 3 ? (B2[0] + B2[1]) / 2 : m, kk = min(1, ab0 / 14), p0 = q1((m * .84 + bas * .16) / .98), cu = D.CA.length ? D.CA.reduce((a, h) => a + h.u.bellezza * .45 + h.u.natura * .3 + h.u.varieta * .25, 0) / D.CA.length : 0, p1 = p0 > .78 ? .78 + (p0 - .78) * q1((cu - .4) / .42) : p0, alto = .84 + .16 * q1((ab0 - 20) / 180), pu = p1 > .7 ? .7 + (p1 - .7) * (alto - .7) / .3 : p1 < .6 ? .6 - (.6 - p1) * .6 : p1;
   return { v, tot: ab0 < 2 ? .6 : .6 * (1 - kk) + pu * kk, so };
 }
 const meno = (C, L) => L.filter(Boolean).sort((a, b) => C.costo(a) * (1 + C.conta(a.era || a.id)) - C.costo(b) * (1 + C.conta(b.era || b.id)))[0];

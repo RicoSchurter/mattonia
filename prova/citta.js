@@ -4,7 +4,7 @@ import { zebra, nodi as nodiZ, scritte } from './strisce.js'; import { piani } f
 import { aperta, apri, portone, asciuga } from './saldo.js'; import * as T from 'three'; import { Targa, nomeDi } from './nomi.js';
 import { B, caso, Forma, malla, unisci, Folla, geoPezzo, lin, parte } from './motore.js';
 import { TY, CASA, PEZ, LOT, H, alt, cambia, acquaA, acque, modif, k2, lotti, aggiungiLotto, haLotto, rum, Terra, Mare } from './mondo.js';
-import { DEF, COL, BISOGNI, CAT } from './dati.js';
+import { DEF, COL, BISOGNI, CAT } from './dati.js'; import { GRANDE } from './sblocchi.js';
 import { strada, piazzola, portale } from './edifici2.js';
 const DIR = [[0, -1, 1], [1, 0, 2], [0, 1, 4], [-1, 0, 8]], sk = (a, b) => a + ',' + b;
 const GIOCO = /^(parcogiochi|g_(scivolo|altalena|bilico|sabbia|molla)|ludoteca|giostra|labirinto|autoscontri)$/;
@@ -35,7 +35,12 @@ export class Citta {
   sbloccato(d) { return this.libero || !d.da || this.aperti().has(d.id) || this.conta(d.era || d.id) > 0; }
   // le novità arrivano una alla volta: chi aveva già qualcosa di aperto lo tiene
   aperti() { const s = this.st; if (!Array.isArray(s.ap)) s.ap = CAT.filter(d => d.da && (s.maxAb || 0) >= d.da).map(d => d.id); if (this._ap !== s.ap || this._an !== s.ap.length) { this._ap = s.ap; this._an = s.ap.length; this._as = new Set(s.ap.flatMap(i => [i, DEF[i]?.poi, DEF[i]?.era].filter(Boolean))); } return this._as; }
-  apriNovita(id) { const A = this.aperti(), m = this.st.maxAb || 0, d = id ? DEF[DEF[id]?.poi || id] : CAT.filter(d => d.da && d.da <= m && !d.raro && !A.has(d.id)).sort((a, b) => a.da - b.da - (a.cat === 'servizi' ? 5 : 0) + (b.cat === 'servizi' ? 5 : 0))[0]; if (!d || A.has(d.id)) return null; this.st.ap.push(d.id); this.st.nuovi = [...(this.st.nuovi || []), d.id].slice(-6); return d; }
+  apriNovita(id) { const A = this.aperti(), m = this.st.maxAb || 0, m2 = m && m + Math.min(120, (this.st.tg || 0) / 150), d = id ? DEF[DEF[id]?.poi || id] : this.prossima(m2, A); if (!d || A.has(d.id)) return null; this.st.ap.push(d.id); this.st.uc = d.cat; this.st.nuovi = [...(this.st.nuovi || []), d.id].slice(-6); return d; }
+  prossima(m, A) {
+    const s = this.st, mo = s.monti > 0, ma = [...this.umore().v.filter(x => x[2] > .2 && x[1] < .6).sort((a, b) => b[2] * (1 - b[1]) - a[2] * (1 - a[1])).slice(0, 3).map(x => x[0]), ...(this._mV || [])], serve = d => ma.some(k => k === 'lavoro' ? d.p > 2 && d.r : k === 'sport' ? d.cat === 'sport' : (d.s?.[k] || 0) >= (k === 'cibo' || k === 'svago' ? 10 : 15)), bi = societa(this).bimbi, R = Math.max(50, this.rendita()) * 14 + Math.max(0, this.soldi) * .7, su = d => d.cat === 'montagna', L = CAT.filter(d => d.da && !d.raro && !A.has(d.id) && d.da <= m * 1.5 + 12), me = (L, v) => L.map(d => [v(d), d]).sort((a, b) => a[0] - b[0])[0], n = s.gn = (s.gn || 0) + 1;
+    if (n > 4 && n % 4 === 1) { const g = me(L.filter(d => GRANDE.test(d.id) && (mo || !su(d))), d => Math.abs(Math.log(d.c / R)) + Math.random() * .35 - (mo && su(d) ? .4 : 0)); if (g && g[0] < 1) return g[1]; }
+    return me(L.filter(d => d.da <= m), d => d.da * (serve(d) ? .5 : 1) - (d.cat === 'servizi' ? 4 : d.cat === 'case' ? 7 : 0) + (su(d) ? mo ? -14 : 40 : 0) + (/^(scuola|asilo|ludoteca)$/.test(d.id) ? bi > 2 ? -6 : 20 : 0) + (d.cat === s.uc ? 5 : 0))?.[1];
+  }
   // ---- mettere e togliere ----
   metti(t, x, z, r, c = 0, o = {}) { const q = { id: this.id++, t, x, z, r, c, v: o.v ?? Math.floor(Math.random() * 60), ex: o.ex || 0, imp: o.imp, y: 0 }; if (DEF[t].p && q.imp == null) q.imp = 1; this.ogg.push(q); return q; }
   leva(o) { const i = this.ogg.indexOf(o); if (i >= 0) this.ogg.splice(i, 1); this.sporca(o); }
@@ -90,7 +95,7 @@ export class Citta {
   }
   // i primi negozi rendono pieno; quando la città è grande ogni nuovo guadagno pesa un po' meno: niente miliardi
   lordo(o) { const d = DEF[o.t]; if (!d.r || o.cos != null || d.lib && (o.np || 0) < 12 || !this.collegato(o) && !d.monte) return 0; const u = this.umore().tot, f = Math.min(1, .5 + this.ab() / 26); return d.r * f * (1 + .32 * (Math.min(d.p || 1, o.imp || 1) - 1)) * (u > .85 ? 1.25 : u > .65 ? 1.1 : u < .4 ? .8 : 1); }
-  freno() { if (this.frV !== this.ver) { let r = 0; for (const o of this.ogg) r += this.lordo(o); this.fr = r > 45 ? Math.pow(45 / r, .64) : 1; this.frV = this.ver; } return this.fr; }
+  freno() { if (this.frV !== this.ver) { let r = 0; for (const o of this.ogg) r += this.lordo(o); this.fr = r > 22 ? Math.pow(22 / r, .48) : 1; this.frV = this.ver; } return this.fr; }
   resa(o) { return Math.round(this.lordo(o) * this.freno()); }
   rendita() { const t = performance.now(); if (this._rV !== this.ver || this._rN !== this.ogg.length || this._rU !== this.um || this._rI !== this._imp || this._rL !== this.libero || !(t - this._rT < 700)) { this._r = conti(this).netto; this._rV = this.ver; this._rN = this.ogg.length; this._rU = this.um; this._rI = this._imp; this._rL = this.libero; this._rT = t; } return this._r; }
   cAssumi(o) { return Math.round(DEF[o.t].r * .9 * Math.pow(1.5, (o.imp || 1) - 1) / 5) * 5 || 40; } cPiano(o) { return Math.round(70 * Math.min(4, Math.pow(1.12, o.ex || 1)) / 5) * 5; }

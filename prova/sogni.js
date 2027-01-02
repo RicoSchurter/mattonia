@@ -20,7 +20,7 @@ export class Sogni {
     const c = this.cap = el('button'); c.id = 'sgc'; c.onclick = () => this.fe.ferma(); document.body.append(c); const F = k.V.FA, s0 = F.scheda, me = this; F.scheda = function (p, t) { s0.call(F, p, t); try { me.vogliaIn(p); } catch (e) { console.warn('desiderio', e); } };
   }
   get s() { const s = this.G.st.sg ||= {}; s.f ||= []; s.d ||= []; return s; }
-  get attivo() { return (this.G.st.ri || 0) >= 12 || (this.G.st.maxAb || 0) >= 18; }
+  get attivo() { return (this.G.st.ri || 0) >= 9 || (this.G.st.maxAb || 0) >= 15 || (this.G.st.tg || 0) > 1500 && this.G.st.maxAb > 5; }
   persona(fid) { return fid ? this.V.FA.tutti().find(p => p.fid === fid) || null : null; }
   dice(t, c) { return t.replace(/\{(.*?)\|(.*?)\}/g, (_, a, b) => c?.do ? b : a); }
 
@@ -127,7 +127,7 @@ export class Sogni {
 
   // ================= le sorprese =================
   sorpresa() {
-    const V = this.V, EV = this.q.EV(), ora = V.ora; if (this.fe.on || this.pit || EV?.ev || V.P.length < 8 || V.meteo.k > .3 || !this.k.calma()) return 0; const b = this.G.viaBella(), L = []; if (ora > 8.5 && ora < 17.5 && b?.v > 6) L.push([2, () => this.pittore(b)]); if (b?.v > 9 && (this.s.rv || 0) < floor((this.s.su || 0) / 3) + 1) L.push([1.4, () => this.rivista(b)]); if (ora > 9 && ora < 18) L.push([1.8, () => this.nozze()], [1, () => this.farfalle()]); if (this.s.f.length) L.push([2.2, () => this.tradizione()]);
+    const V = this.V, EV = this.q.EV(), ora = V.ora; if (this.fe.on || this.pit || EV?.ev || V.P.length < 6 || EV && EV.t - (EV.tu ?? -999) < 480 || V.meteo.k > .3 || !this.k.calma()) return 0; const b = this.G.viaBella(), L = []; if (ora > 8.5 && ora < 17.5 && b?.v > 6) L.push([2, () => this.pittore(b)]); if (b?.v > 9 && (this.s.rv || 0) < floor((this.s.su || 0) / 3) + 1) L.push([1.4, () => this.rivista(b)]); if (ora > 9 && ora < 18) L.push([1.8, () => this.nozze()], [1, () => this.farfalle()]); if (this.s.f.length) L.push([2.2, () => this.tradizione()]);
     for (const [, f] of L.map(x => [x[0] * random(), x[1]]).sort((a, b) => b[0] - a[0])) try { if (f()) { this.s.su = (this.s.su || 0) + 1; this.k.sporco(); return 1; } } catch (e) { console.warn('sorpresa', e); } return 0;
   }
   // una riga sola, nello spazio di sempre, con la sua × per chiuderla
@@ -160,7 +160,7 @@ export class Sogni {
   passo(dt) {
     this.t += dt; if (this.pausa > 0) this.pausa -= dt; this.fe.passo(dt); if (this.segni) this.disegnaSegni(dt); if ((this.tg += dt) < .5) return; const d = this.tg; this.tg = 0; this.G.respira(d); if ((this.tv += d) < 2) return; const D = this.tv; this.tv = 0; if (this.attivo) this.guarda(); this.esaudisci();
     const u = this.s, c = this.G.umore().tot; if (c >= .9 && !u.c9 && this.k.calma()) { u.c9 = 1; this.k.fuochi(); this.k.avviso('Qui si sta benissimo. Lo dicono tutti.', 4200); } if (c >= .995 && !u.c10 && this.k.calma()) { u.c10 = 1; this.k.fuochi(); this.k.avviso('Cento su cento. Non era mai successo.', 5200); }
-    if (!this.attivo) return; if (this.ts === 0) this.ts = rnd(540, 760); if ((this.ts -= D) < 0) this.ts = this.sorpresa() ? rnd(900, 1200) : 25;
+    if (!this.attivo) return; if (this.ts === 0) this.ts = rnd(540, 760); if ((this.ts -= D) < 0) this.ts = this.sorpresa() ? (this.q.EV() && (this.q.EV().prox = max(this.q.EV().prox, rnd(480, 660))), rnd(720, 960)) : 25;
   }
 }
 const k2 = (k, t, f) => k.bott(t, f), corta = t => { let r = ''; for (const f of t.split(/(?<=[.!?…]) /)) { if (r && r.length + f.length > 62) break; r += (r ? ' ' : '') + f; } return r; };

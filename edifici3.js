@@ -395,3 +395,6 @@ export const STANZE = {
     const m = w / 2; A.parete(m, 1.9, 1, 3.8, 1.6); A.parete(m, d - .5, 1, 1, 1.6); for (const s of [0, 1]) { A.specchio(s); const k = (p * 2 + s + v) % 6, c = [BL, R, VE, AR, VI, TQ]; A.letto(1.5, 0, 0, c[k], 2); A.comodino(.25, 0, 0); A.armadio(3.4, 0, 0, s ? W : LC, 1.3); A.tapp(2.3, 3.1, 2.3, .9, CO[(k + 3) % 8], W); A.cucina(0, 4.7, 1, 2.5, CO[(k + 1) % 8], (p + s) % 2); if ((p + s) % 2) { A.tondo(3, 5.1, .48, LC); A.sedia(3, 4.35, 0); A.sedia(3, 5.85, 2); } else { A.divano(2.9, 4, 0, 1.5, CO[(k + 5) % 8]); A.qui(2.9, d - .05, 2, () => { box(-.6, 0, 0, 1.2, .4, .4, LE); scher(A, 0, .45, .1, 1.1, .7, 0x8FC7D9); }); } A.posto(1.7, 3.1, .5, 4); A.posto(3.5, 1.5, PI, 0); A.pianta(m - .5, 3.4, .7); } A.specchio(0); void cyl;
   },
 };
+
+// servono a misure2*.js
+export { sdraio, ombrello, stella, scena };

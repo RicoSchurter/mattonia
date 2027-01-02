@@ -2,7 +2,7 @@
 import { caso } from './motore.js';
 import { insegna, vaso, siepe, alb, prato, lotto, lastra } from './edifici2.js';
 import { fin, lampione, panca, porta, uno } from './edifici.js';
-import * as E4 from './edifici4.js'; import { NUOVI2 } from './grandi2.js'; import { NUOVI3, avviaCorsa } from './grandi3.js'; import { NUOVI4 } from './misure.js';
+import * as E4 from './edifici4.js'; import { NUOVI2 } from './grandi2.js'; import { NUOVI3, avviaCorsa } from './grandi3.js'; import { NUOVI4 } from './misure.js'; import { NUOVI5 } from './misure2.js';
 const { gradoni, recinto, rete, omino, cerchio, bandierine, lampadine, cassa, gobbe, porticina, buca, gomme, quad, cavallo } = E4;
 const W = 0xF3EFE6, R = 0xC7202A, BL = 0x1B62B8, VE = 0x3E9A3A, GI = 0xF6BE1E, AR = 0xEE7B1E, LE = 0x74492A, LC = 0xB07A45, GR = 0x8D949B, GC = 0xC6CBD0, NE = 0x252A31, VT = 0x86C9E8, VS = 0x1F6F35, RO = 0xF08FC0, VI = 0x7A3FA8, TQ = 0x29A7A0, BU = 0xFFF3D0, LU = 0xFFE2A8, AZ = 0x4FB4E8, SA = 0xE7D39A, SP = 0xDCCFB4, C1 = 0x4FA53C, C2 = 0x5DB548;
 const PI = Math.PI, AC = PI / 2, VV = [R, GI, TQ, AR, VI, VE, BL, RO], { cos, sin, atan2, hypot, abs, min, max, floor, round, sign } = Math;
@@ -218,7 +218,7 @@ export const SPETT = {
 };
 export const NUOVI = [
   ['bmxg', 'bmx', 54, 30, 27, bmxg, 380, { s: { svago: 22, salute: 6 } }], ['calciog', 'calcio', 36, 24, 18, calciog, 2600, { r: 110, s: { svago: 22, salute: 8 } }], ['motocrossg', 'motocross', 60, 42, 30, motocrossg, 9900, { r: 250, s: { svago: 42 } }], ['golfg', 'golf', 72, 54, 36, golfg, 9800, { r: 210, s: { svago: 28, natura: 34 } }], ['atleticag', 'atletica', 48, 30, 24, atleticag, 9400, { r: 165, s: { svago: 24, salute: 22 } }], ['kartg', 'kart', 54, 36, 27.2, kartg, 10200, { r: 290, s: { svago: 42 } }], ['pattinaggiog', 'pattinaggio', 24, 18, 12, pattinaggiog, 3900, { r: 110, s: { svago: 19, salute: 5 } }], ['stadiog', 'stadio', 48, 36, 24, stadiog, 9200, { r: 360, s: { svago: 60 } }],
-  ...NUOVI2, ...NUOVI3, ...NUOVI4,
+  ...NUOVI2, ...NUOVI3, ...NUOVI4, ...NUOVI5,
 ]; avviaCorsa(tondo);
 
 // nel catalogo i nuovi prendono il posto dei vecchi; i vecchi restano leggibili per le isole già salvate (`poi` = come si chiama quello grande)

@@ -452,3 +452,6 @@ ed('obelisco', 'Obelisco e fontana', 'storia', 240, 12, 12, 6, F => {
 }, { s: { svago: 10, natura: 6 }, da: 8, luogo: 1 });
 export const NUOVI = N;
 export const STANZE = STZ;
+
+// serve a misure2*.js
+export { sagoma };

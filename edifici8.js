@@ -383,3 +383,6 @@ export const STANZE = STZ;
 
 // servono a misure*.js
 export { camion, cont, zocc, traliccio, fulmine, tet, ruote };
+
+// servono a misure2*.js
+export { banchina, pontile, barca, pali, disco, balla, portone, finestre, qui };

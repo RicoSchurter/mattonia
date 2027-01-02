@@ -56,7 +56,7 @@ const FONDI = {
   motori: [4.7, 1, d => { let b = 0, c = 0; for (let i = 0; i < d.length; i++) { const t = i / SR; b += ((random() * 2 - 1) - b) * .02; c += (b - c) * .03; d[i] = c * 7 + .1 * sin(2 * PI * 58 * t) * (1 + .3 * sin(2 * PI * t * 3 / 4.7)); } }],
 };
 const MAX = { bar: .5, bimbi: .3, acqua: .34, fronde: .2, motori: .3 };
-const ACQ = /^(fon|parcog?$|piscina|fontanella|laghetto|terme|mulinoacqua|diga|g_italia|g_giappo|acquario|pozzo)/, BAR = /^(bar|pizzeria|ristorante|gelateria|burger|sushi|pasticceria|grotto|mercato|galleriag?|mio_bar|hotel|rifugio|piazzona|chiosco)$/, GIO = /^(scuola|asilo|parcogiochi|ludoteca|giostra|g_scivolo|g_altalena|g_bilico|g_molla|labirinto|avventura)$/, MUC = /^(malga|stallamont|recintocapre|stalla|fattoriag?|ranch|alpe)$/;
+const ACQ = /^(fon|parcog?$|piscina|fontanella|laghetto|termeg?|mulinoacqua|diga|g_italia|g_giappo|acquariog?|pozzo)/, BAR = /^(bar|pizzeria|ristorante|gelateria|burger|sushi|pasticceria|grotto|mercatog?|galleriag?|mio_bar|hotelg?|rifugio|piazzona|chiosco)$/, GIO = /^(scuola|asilo|parcogiochi|ludoteca|giostra|g_scivolo|g_altalena|g_bilico|g_molla|labirinto|avventura)$/, MUC = /^(malga|stallamont|recintocapre|stallag?|fattoriag?|ranchg?|alpe)$/;
 
 export class Paesaggio {
   constructor(k) { this.k = k; this.b = {}; this.f = {}; this.t = 0; this.tt = 0; this.fare = null; this.L = { acqua: [], bar: [], gio: [], muc: [], alb: [] }; this.tc = 6; this.sincronizza(); }

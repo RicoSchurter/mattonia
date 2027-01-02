@@ -81,7 +81,7 @@ export class Vita {
         if (!coll && !d.luogo) continue;
         // panchina davanti ai negozi
         const px = q.bx + d.px; if (d.pad === 'p' && d.W > 11 && px > 3.8) { const x = max(2.2, px - 4); panca('parco', l, x, .12, d.D - 1.3, { da: [x + 1.1, d.D + .5] }); }
-        postiGrandi(o, b, po, lega); if (o.t === 'parco') { const e = [6, 11.6], g = [6, 9.1]; panca('parco', b, 1.4, .1, 4.2, { via: [e, g, [3.5, 7.4], [3.1, 6]] }); panca('parco', b, 8.4, .1, 4.2, { via: [e, g, [8.5, 7.4], [8.9, 6]] }); panca('parco', b, 1.4, .1, 7.6, { via: [e, [4.5, 8.9]] }); panca('parco', b, 8.4, .1, 7.6, { via: [e, [7.5, 8.9]] }); for (const a of [-.5, .5]) po('parco', b, 6 + sin(a) * 2.75, 6 + cos(a) * 2.75, { via: [e], g: [6, 6], nome: 'vicino alla fontana, al parco' }); for (let i = 0; i < 3; i++) po('gioco', b, 6 + (i - 1) * .9, 9, { via: [e], gio: 'prendi', nome: 'a giocare al parco' }); }
+        postiGrandi(o, b, po, lega); postiGrandi2(o, b, po, lega); if (o.t === 'parco') { const e = [6, 11.6], g = [6, 9.1]; panca('parco', b, 1.4, .1, 4.2, { via: [e, g, [3.5, 7.4], [3.1, 6]] }); panca('parco', b, 8.4, .1, 4.2, { via: [e, g, [8.5, 7.4], [8.9, 6]] }); panca('parco', b, 1.4, .1, 7.6, { via: [e, [4.5, 8.9]] }); panca('parco', b, 8.4, .1, 7.6, { via: [e, [7.5, 8.9]] }); for (const a of [-.5, .5]) po('parco', b, 6 + sin(a) * 2.75, 6 + cos(a) * 2.75, { via: [e], g: [6, 6], nome: 'vicino alla fontana, al parco' }); for (let i = 0; i < 3; i++) po('gioco', b, 6 + (i - 1) * .9, 9, { via: [e], gio: 'prendi', nome: 'a giocare al parco' }); }
         else if (o.t === 'fontana') { for (const a of [-.62, .62]) po('parco', b, 3 + sin(a) * 2.5, 3 + cos(a) * 2.5, { sed: .8, ry: a, via: [[3 + sin(a) * 3.4, 3 + cos(a) * 3.4]], nome: 'sul bordo della fontana' }); po('parco', b, 3, 6.05, { g: [3, 3] }); }
         else if (o.t === 'falo') for (let i = 0; i < 4; i++) for (const k of [-.55, .55]) { const a = i * PI / 2, s = sin(a), c2 = cos(a); po('parco', b, 3 + s * 2.2 + c2 * k, 3 + c2 * 2.2 - s * k, { sed: .84, ry: a + PI, via: [[3 + s * 3.4 + c2 * k, 3 + c2 * 3.4 - s * k]], nome: 'attorno al falò' }); }
         else if (o.t === 'fermata') panca('fermata', b, 1, .2, .6);
@@ -422,3 +422,5 @@ import { eredi } from './grandi.js'; for (const T of [DOVE, APERTO]) eredi(T);
 import { TAVOLI } from './bello_citta.js';
 
 import { postiGrandi, passoTreno } from './misure_vita.js';
+
+import { postiGrandi2 } from './misure2_vita.js';

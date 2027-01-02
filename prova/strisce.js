@@ -39,10 +39,10 @@ export function nodi(C, s, m, i, N, lega) {
   for (const [x, w, a, b] of P) { const n = N.length, X = s.a * 6 + x, Z = s.b * 6 + w; N.push({ x: X, z: Z, y: s.y + .24 + quota(s, X, Z), v: [], s, zb: k }); lega(i + a, n); lega(n, i + b); } lega(n0, n0 + 1);
 }
 const SCUOLE = /^(scuola|asilo|istituto)$/;
-const fronte = (C, o) => { const f = C.modello(o.t, o.r, o.c, o.v, o.ex).fronte, D = [[0, 1], [1, 0], [0, -1], [-1, 0]][o.r]; return { x: o.x + f[0], z: o.z + f[2], dx: D[0], dz: D[1] }; };
+const fronte = (C, o) => { const f = C.modello(o.t, o.r, o.c, o.v, o.ex).fronte, D = [[0, 1], [1, 0], [0, -1], [-1, 0]][o.r]; return { y: o.y, x: o.x + f[0], z: o.z + f[2], dx: D[0], dz: D[1] }; };
 // dopo ogni cambiamento: la scritta SCUOLA sulle caselle prima delle strisce vicine a una scuola
 export function scritte(C) {
-  const S = C.ogg.filter(o => SCUOLE.test(o.t) && o.cos == null).map(o => fronte(C, o)), N = new Map(); if (S.length) for (const s of C.str.values()) { if (!s.ar?.[6]) continue; const z = zebra(s, C.maschera(s)); if (!z) continue; const x = s.a * 6 + 3, w = s.b * 6 + 3; if (!S.some(f => hypot(f.x - x, f.z - w) < 17)) continue; for (const r of z === 1 ? [0, 2] : [1, 3]) { const [dx, dz] = [[-1, 0], [0, 1], [1, 0], [0, -1]][r], q = vicina(C, s, dx, dz); if (!q || q.pd || s.pd) continue; const m = C.maschera(q); if (dritta(q, m) === z && !zebra(q, m)) if (!N.has(q)) N.set(q, 1 << r); } }
+  const S = C.ogg.filter(o => SCUOLE.test(o.t) && o.cos == null).map(o => fronte(C, o)), N = new Map(); if (S.length) for (const s of C.str.values()) { if (!s.ar?.[6]) continue; const z = zebra(s, C.maschera(s)); if (!z) continue; const x = s.a * 6 + 3, w = s.b * 6 + 3; if (!S.some(f => abs(s.y - f.y) < 2.4 && hypot(f.x - x, f.z - w) < 17)) continue; for (const r of z === 1 ? [0, 2] : [1, 3]) { const [dx, dz] = [[-1, 0], [0, 1], [1, 0], [0, -1]][r], q = vicina(C, s, dx, dz); if (!q || q.pd || s.pd) continue; const m = C.maschera(q); if (dritta(q, m) === z && !zebra(q, m)) if (!N.has(q)) N.set(q, 1 << r); } }
   for (const s of C.str.values()) { const v = N.get(s) || 0; if (v !== (s.sq || 0)) { s.sq = v; C.sporcaStr(s.a, s.b); } }
 }
 export function cambia(C, k, v) { const s = C.str.get(k); if (!s) return null; const pr = s.ar, a = [...arredo(s)]; while (a.length < 6) a.push(0); a[6] = v ? 1 : 0; s.ar = a; C.sporcaStr(s.a, s.b); return () => { const q = C.str.get(k); if (q) { q.ar = pr; C.sporcaStr(q.a, q.b); } }; }
@@ -68,6 +68,7 @@ export class Passaggi {
 
 // ---- attrezzo: le caselle buone si accendono, si tocca e le strisce sono lì, dritte in mezzo ----
 const mB = () => new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .34, depthWrite: false });
+import { occupato } from './turno.js';
 export class Attrezzo {
   constructor(k) { this.k = k; this.q = null; }
   get buone() { const G = this.k.G; return [...G.str.values()].filter(s => dritta(s, G.maschera(s))); }
@@ -87,17 +88,17 @@ export class Attrezzo {
   via() { this.togliOmbra(); if (this.q) { this.k.sc.remove(this.q); this.q.geometry.dispose(); this.q.material.dispose(); this.q.dispose(); this.q = null; } }
   // ---- il consiglio: una volta sola per ogni scuola ----
   davanti(o) {
-    const G = this.k.G, f = fronte(G, o); let s = null; for (let i = 0; i < 15 && !s; i++) s = G.strA(f.x + f.dx * (i + .01), f.z + f.dz * (i + .01)); if (!s || s.t === 'fer') return null; for (const q of G.str.values()) if (zebra(q, G.maschera(q)) && hypot(q.a * 6 + 3 - f.x, q.b * 6 + 3 - f.z) < 17) return null; const [lx, lz] = f.dx ? [0, 1] : [1, 0];
+    const G = this.k.G, f = fronte(G, o); let s = null; for (let i = 0; i < 15 && !s; i++) s = G.strA(f.x + f.dx * (i + .01), f.z + f.dz * (i + .01)); if (!s || s.t === 'fer' || abs(s.y - f.y) > 2.4) return null; for (const q of G.str.values()) if (abs(q.y - f.y) < 2.4 && zebra(q, G.maschera(q)) && hypot(q.a * 6 + 3 - f.x, q.b * 6 + 3 - f.z) < 17) return null; const [lx, lz] = f.dx ? [0, 1] : [1, 0];
     let r = null, m = 99; for (let i = -2; i <= 2; i++) { const q = G.str.get(sk(s.a + lx * i, s.b + lz * i)); if (!q || dritta(q, G.maschera(q)) !== (f.dx ? 2 : 1)) continue; const d = abs((q.a * 6 + 3 - f.x) * lx + (q.b * 6 + 3 - f.z) * lz); if (d < m) { m = d; r = q; } } return r;
   }
   guarda() {
-    const k = this.k, G = k.G; if (this.c) { const ok = G.ogg.includes(this.c.o) && k.calma(); this.c.e.hidden = !ok; if (ok && performance.now() - this.c.t > 24000) this.chiudiC(1); else if (!G.ogg.includes(this.c.o)) this.chiudiC(); return; }
-    if (this.ver === G.ver && this.vt > performance.now() || !k.pronto() || !k.calma()) return; this.vt = performance.now() + 2500; this.ver = G.ver; const D = G.st.zd ||= [];
+    const k = this.k, G = k.G; if (this.c) { const ok = G.ogg.includes(this.c.o) && k.calma() && !occupato(); this.c.e.hidden = !ok; { const t = performance.now(); if (!ok) this.c.t += t - (this.c.u ?? t); this.c.u = t; } if (ok && performance.now() - this.c.t > 24000) this.chiudiC(1); else if (!G.ogg.includes(this.c.o)) this.chiudiC(); return; }
+    if (this.ver === G.ver && this.vt > performance.now() || !k.pronto() || !k.calma() || occupato() || performance.now() < (this.pa || 0)) return; this.vt = performance.now() + 2500; this.ver = G.ver; const D = G.st.zd ||= [];
     for (const o of G.ogg) { if (!SCUOLE.test(o.t) || o.cos != null || o.volo || D.includes(o.x + ',' + o.z)) continue; const s = this.davanti(o); if (s) return this.mostra(o, s); }
   }
   mostra(o, s) {
     const e = document.createElement('div'), el = (t, c, x) => { const q = document.createElement(t); q.className = c; q.textContent = x; return q; }; e.id = 'zcard'; e.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(168px + env(safe-area-inset-bottom));max-width:420px;margin:auto;background:#fff;color:var(--ink);border-radius:20px;padding:14px 16px 16px;box-shadow:0 4px 14px #0003;z-index:4;font-size:17px;line-height:1.3;text-align:center'; const p = el('div', '', 'Mettiamo le strisce davanti alla scuola?'); p.style.cssText = 'font-weight:600;margin-bottom:12px'; const f = el('div', 'fi', ''), n = el('button', 'bt bl', 'No'), b = el('button', 'bt', 'Sì, mettile'); f.append(n, b); e.append(p, f); document.body.append(e); this.c = { e, o, t: performance.now() };
     n.onclick = () => this.chiudiC(1); b.onclick = () => { const q = this.davanti(o) || s; this.chiudiC(1); this.posa(chiave(this.k.G, q), 1); this.k.snd.festa(); this.k.vola(q.a * 6 + 3, q.b * 6 + 3, min(this.k.C.d, 62)); };
   }
-  chiudiC(fatto) { const c = this.c; if (!c) return; this.c = null; c.e.remove(); if (fatto) { (this.k.G.st.zd ||= []).push(c.o.x + ',' + c.o.z); this.k.sporco(); } }
+  chiudiC(fatto) { const c = this.c; if (!c) return; this.c = null; c.e.remove(); if (fatto) { this.pa = performance.now() + 240000; (this.k.G.st.zd ||= []).push(c.o.x + ',' + c.o.z); this.k.sporco(); } }
 }

@@ -41,15 +41,15 @@ export function collega(D, W = globalThis) {
   // ---- una versione arrivata da fuori: nuova, più avanti, già nostra, o tutte e due cambiate ----
   const rango = (m, rev) => { const [d, s, n] = rev.split('.'); return d === mio && m.lin.some(l => l[0] === s && l[1] >= +n) ? +n : 0; };
   async function accogli(id, e, sha, insiste) {
-    const nomi = new Set((await D.metas()).map(m => m.nome)), nome2 = (n, d) => { n = n.replace(/ \((telefono|tablet|computer|altro)?( ?\d+)?\)$/, '').slice(0, 26); let k = 1, x = `${n} (${d})`; while (nomi.has(x)) x = `${n} (${d} ${++k})`; return x; }; let passa = null;
+    const nomi = new Set((await D.metas()).map(m => m.nome)), nome2 = (n, d) => { n = n.replace(/ \((telefono|tablet|computer|altro)?( ?\d+)?\)$/, '').slice(0, 26); let k = 1, x = `${n} (${d})`; while (nomi.has(x)) x = `${n} (${d} ${++k})`; return x; }; let passa = null, tolta = 0;
     const figlio = (x, r) => 'i' + firma(x + '|' + r), q = await D.passo(['m:' + id, 'i:' + id, 'm:' + figlio(id, e.rev)], (V, w) => {
       const m = V['m:' + id], pulita = { base: e.rev, bImp: e.imp, cat: e.cat, sha, cB: e.cont || 0 };
       const nuova = n => D.nuovaMeta(id, e.nome, e.g, { ...pulita, n, bn: n, lin: [[D.sess + 'n', n]], nN: e.nN, vN: e.vN, via: e.via, cN: e.nN, cV: e.vN, t: e.t, disp: e.disp, cont: e.cont || 0, ab: e.ab ?? null, foto: e.foto, da: e.da, prima: m?.prima });
       if (!m) { w['i:' + id] = e.s; w['m:' + id] = nuova(1); return 'nuova'; }
       // i nomi e il cestino: vince l'ultimo cambio contato, non quello con l'ora più tarda
-      const R = { nome: m.nome, nN: m.nN, via: m.via, vN: m.vN, cN: e.nN, cV: e.vN }; if (e.nN > m.nN || e.nN === m.nN && e.nome > m.nome) { R.nome = e.nome; R.nN = e.nN; } if (e.vN > m.vN || e.vN === m.vN && e.via > m.via) { R.via = e.via; R.vN = e.vN; } if (R.nome !== e.nome) R.cN = -1; if (R.via !== e.via) R.cV = -1;
+      const R = { nome: m.nome, nN: m.nN, via: m.via, vN: m.vN, cN: e.nN, cV: e.vN }; if (e.nN > m.nN || e.nN === m.nN && e.nome > m.nome) { R.nome = e.nome; R.nN = e.nN; } if (e.vN > m.vN || e.vN === m.vN && e.via > m.via) { R.via = e.via; R.vN = e.vN; } if (R.via && !m.via) { R.u = D.caso(8); tolta = 1; } if (R.nome !== e.nome) R.cN = -1; if (R.via !== e.via) R.cV = -1;
       const sporca = m.n > m.bn, mia = sporca && m.imp !== m.bImp;
-      if (e.rev === m.base) { if (mia && R.via && !m.via) { R.via = 0; R.vN++; } w['m:' + id] = { ...m, ...R, sha }; return 'uguale'; }
+      if (e.rev === m.base) { if (mia && R.via && !m.via) { R.via = 0; R.vN++; delete R.u; tolta = 0; } w['m:' + id] = { ...m, ...R, sha }; return 'uguale'; }
       const avo = m.cat.some(c => c[0] === e.rev) || rango(m, e.rev) && rango(m, e.rev) <= m.bn; if (avo) { if (insiste) w['m:' + id] = { ...m, ...R, sha }; return 'vecchia'; } // una risposta in ritardo
       // quanto di nostro c'è già dentro: un invio arrivato senza che lo sapessimo
       let k = rango(m, e.rev); for (const c of e.cat) k = Math.max(k, rango(m, c[0])); const ki = k ? (rango(m, e.rev) === k ? e.imp : e.cat.find(c => rango(m, c[0]) === k)?.[1]) : null;
@@ -58,14 +58,14 @@ export function collega(D, W = globalThis) {
       const prendi = () => { D.copia(w, id, V['i:' + id], m, 'sostituita'); w['i:' + id] = e.s; w['m:' + id] = { ...nuova(m.n + 1), ...R, prima: m.prima }; return 'presa'; };
       if (e.imp === m.imp) { if (m.n > bn && m.t > e.t) { w['m:' + id] = { ...m, ...R, ...pulita, bn }; return 'uguale'; } return prendi(); }
       if (!tocc) { if (loro && R.via && !e.via) { R.via = 0; R.vN++; } if (m.n > bn && !loro && m.t > e.t) { w['m:' + id] = { ...m, ...R, ...pulita, bn }; return 'uguale'; } return prendi(); }
-      if (R.via) { R.via = 0; R.vN++; }
+      if (R.via) { R.via = 0; R.vN++; delete R.u; tolta = 0; }
       if (!loro && bImp) { w['m:' + id] = { ...m, ...R, ...pulita, bn }; return 'uguale'; }
       // tutte e due cambiate: la meno recente diventa un'altra isola, con il nome del dispositivo
       const aperta = D.S.id === id && !D.S.ferma, tengo = !aperta && m.t >= e.t, da = tengo ? e.disp : m.disp, b = { nN: 1, vN: 0, via: 0, cN: 0, cV: 0, base: null, bImp: null, cat: [], sha: null, bn: 0, da: { id, disp: da } };
       if (tengo) { const y = figlio(id, e.rev); if (!V['m:' + y]) { w['i:' + y] = e.s; w['m:' + y] = D.nuovaMeta(y, nome2(R.nome, da), e.g, { ...b, t: e.t, disp: e.disp, cont: e.cont || 0, ab: e.ab ?? null, foto: e.foto }); } w['m:' + id] = { ...m, ...R, ...pulita, bn }; return 'doppia'; }
       const y = figlio(id, `${mio}.${m.lin.at(-1)[0]}.${m.n}`); w['i:' + y] = V['i:' + id]; w['m:' + y] = { ...m, ...b, id: y, nome: nome2(R.nome, da), prima: undefined }; prendi(); if (aperta) passa = y; return 'doppia';
     });
-    if (!q.ok) throw new Errore('altro', 'deposito'); if (passa && D.S.id === id) { D.S.id = passa; D.S.nome = (await D.meta(passa))?.nome; } return q.r;
+    if (!q.ok) throw new Errore('altro', 'deposito'); D.pota(id).catch(() => 0); if (passa && D.S.id === id) { D.S.id = passa; D.S.nome = (await D.meta(passa))?.nome; } if (tolta && q.r !== 'doppia' && (await D.meta(id))?.via) return 'tolta'; return q.r;
   }
   // ---- mandare fuori ----
   const serve = (m, tutto) => !m.sola && (!m.sha || m.nN !== m.cN || m.vN !== m.cV || m.n > m.bn && (m.imp !== m.bImp || tutto && (m.cont || 0) - (m.cB || 0) > 40)); // solo monete e ora del giorno: si manda dopo un po' di gioco, non a ogni occhiata
@@ -73,7 +73,7 @@ export function collega(D, W = globalThis) {
     const V = await D.passo(['m:' + id, 'i:' + id]), m = V.ok && V.r['m:' + id], s = V.ok && V.r['i:' + id]; if (!m || !s) return; const camb = m.n > m.bn || !m.base, rev = camb ? `${mio}.${m.lin.at(-1)[0]}.${m.n}` : m.base, cat = camb && m.base ? [...m.cat, [m.base, m.bImp]].slice(-CATENA) : m.cat;
     const f = { f: 1, id, nome: m.nome, nN: m.nN, via: m.via, vN: m.vN, rev, imp: m.imp, cat, disp: camb ? D.io.nome : m.disp, cont: Math.round(m.cont || 0), ab: m.ab ?? null, t: m.t, da: m.da || undefined, foto: m.foto || undefined, ...(await stringi(s)) };
     const r = await chiedi(`/contents/isole/${id}.json`, { metodo: 'PUT', viva, ms: 30000, corpo: { message: `${m.nome} (${D.io.nome})`, content: a64(new TextEncoder().encode(JSON.stringify(f))), ...(m.sha ? { sha: m.sha } : {}) } }), sha = r.j?.content?.sha; if (!sha) throw new Errore('rete');
-    await D.passo(['m:' + id], (V, w) => { const x = V['m:' + id]; if (x) w['m:' + id] = { ...x, sha, base: rev, bImp: m.imp, bn: Math.max(camb ? m.n : x.bn, 0), cat, cB: m.cont || 0, cN: m.nN, cV: m.vN }; });
+    await D.passo(['m:' + id], (V, w) => { const x = V['m:' + id]; if (x && x.base === m.base) w['m:' + id] = { ...x, sha, base: rev, bImp: m.imp, bn: Math.max(camb ? m.n : x.bn, 0), cat, cB: m.cont || 0, cN: m.nN, cV: m.vN }; });
   }
   // ---- un giro completo: prima si guarda, poi si manda ----
   let fila = Promise.resolve(), att = 0;
@@ -83,7 +83,7 @@ export function collega(D, W = globalThis) {
     try {
       if (viva && solo) { const m = (await D.metas()).find(m => m.id === solo); if (m && serve(m, tutto)) await spingi(solo, true); di('ok'); return E; }
       for (let g = 0, insiste = null; ; g++) {
-        const L = await elenco(), M = new Map((await D.metas()).map(m => [m.id, m])); for (const f of L) { const m = M.get(f.id); if (m && m.sha === f.sha && insiste !== f.id) continue; if (N.cattivi.get(f.id) === f.sha) continue; const e = await leggiFile(f.id, f.sha); if (e?.futuro) { N.cattivi.set(f.id, f.sha); continue; } if (!e) { N.cattivi.set(f.id, f.sha); if (m) await D.passo(['m:' + f.id], (V, w) => { if (V['m:' + f.id]) w['m:' + f.id] = { ...V['m:' + f.id], sha: f.sha, bn: -1 }; }); continue; } const r = await accogli(f.id, e, f.sha, insiste === f.id); (r === 'nuova' ? E.nuove : r === 'presa' ? E.prese : r === 'doppia' ? E.doppie : []).push({ id: f.id, nome: e.nome, disp: e.disp, da: e.da }); }
+        const L = await elenco(), M = new Map((await D.metas()).map(m => [m.id, m])); for (const f of L) { const m = M.get(f.id); if (m && m.sha === f.sha && insiste !== f.id) continue; if (N.cattivi.get(f.id) === f.sha) continue; const e = await leggiFile(f.id, f.sha); if (e?.futuro) { N.cattivi.set(f.id, f.sha); continue; } if (!e) { N.cattivi.set(f.id, f.sha); if (m) await D.passo(['m:' + f.id], (V, w) => { if (V['m:' + f.id]) w['m:' + f.id] = { ...V['m:' + f.id], sha: f.sha, bn: -1 }; }); continue; } const r = await accogli(f.id, e, f.sha, insiste === f.id); (r === 'nuova' ? E.nuove : r === 'presa' || r === 'tolta' ? E.prese : r === 'doppia' ? E.doppie : []).push({ id: f.id, nome: e.nome, disp: e.disp, da: e.da, tolta: r === 'tolta' }); }
         insiste = null; let di2 = null; for (const m of (await D.metas()).filter(m => serve(m, tutto) && !(N.vecchio && N.cattivi.has(m.id)))) try { await spingi(m.id); } catch (e) { if (e.tipo === 'conflitto' && g < 5) { di2 = m.id; break; } throw e; }
         if (!di2) break; insiste = di2; N.etag = null; await pausa(W, 400 * (g + 1) + Math.random() * 600);
       }

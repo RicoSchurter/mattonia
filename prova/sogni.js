@@ -25,11 +25,12 @@ export class Sogni {
   dice(t, c) { return t.replace(/\{(.*?)\|(.*?)\}/g, (_, a, b) => c?.do ? b : a); }
 
   // ================= il sogno in corso =================
-  sogno() { const c = this.s.c; if (!c) return null; if (this._c === c) return this._d; this._c = c; let d = null; try { d = c.g ? piccolo(c.g, { nome: c.n }) : SOGNI.find(x => x.id === c.i); } catch { } if (!d) { delete this.s.c; return null; } return this._d = d; }
+  sogno() { const c = this.s.c; if (!c) return null; if (c.g && this._gv !== this.G.ver) this.insegue(c); if (this._c === c) return this._d; this._c = c; let d = null; try { d = c.g ? piccolo(c.g, { nome: c.n }) : SOGNI.find(x => x.id === c.i); } catch { } if (!d) { delete this.s.c; return null; } return this._d = d; }
+  insegue(c) { this._gv = this.G.ver; const p = this.persona(c.p), o = p && !p.osp && p.casa; if (!o || o.via || !this.G.ogg.includes(o)) return; const x = o.x + 6, z = o.z + 6; if (c.g[2] === x && c.g[3] === z) return; const L = this.sogno()?.L[c.t], n = L?.[5] ? this.conta(L) : null, v = this.via === this.chiave(); c.g = [c.g[0], c.g[1], x, z, ...c.g.slice(4)]; this._c = null; const M = this.sogno()?.L[c.t]; if (n !== null && M) c.b = M[1](this.h) - n; if (v) this.via = this.chiave(); this.k.sporco(); }
   conta(L) { const c = this.s.c, v = L[1](this.h); if (!L[5]) return v; if (c.b == null) c.b = v; c.b = min(c.b, v); return v - c.b; }
   // chiamato spesso: si riconosce da sola ogni tappa
   guarda() {
-    if (!this.attivo) return false; const d = this.sogno(), c = this.s.c; if (d && c.t < d.L.length && !this.fe.on) { const L = d.L[c.t], n = this.conta(L); if (n < L[2]) { const o = this.cosa(L); if (o && !this.G.sbloccato(o)) this.q.sbl(o.id); } else this.fatta(d, c); } this.mostra(); return true;
+    if (!this.attivo) return false; this._gv = -1; const d = this.sogno(), c = this.s.c; if (d && c.t < d.L.length && !this.fe.on) { const L = d.L[c.t], n = this.conta(L); if (n < L[2]) { const o = this.cosa(L); if (o && !this.G.sbloccato(o)) this.q.sbl(o.id); } else this.fatta(d, c); } this.mostra(); return true;
   }
   fatta(d, c) {
     const k0 = this.cosa(d.L[c.t])?.id; for (c.b = null, c.t++; c.t < d.L.length && this.conta(d.L[c.t]) >= d.L[c.t][2];) { c.t++; c.b = null; } const fine = c.t >= d.L.length, p = this.premio(.8); this.G.soldi += p; this.pausa = fine ? 12 : PAUSA; this.via = null; this.k.sporco(); this.k.snd.festa(); const C = this.k.C; this.V.fx.festa(C.x, 8, C.z, 60); this.k.avviso(`Fatto! +${this.k.fmt(p)} monete`, 3200); if (k0) this.q.QT()?.grazie({ k: k0 }); const q = this.persona(c.p); if (q) { q.um = 1; this.V.em(q, 'cuore', 4); q.frase = fine ? 'È quasi come nel mio sogno.' : 'Lo stai facendo davvero!'; }
@@ -38,7 +39,7 @@ export class Sogni {
   chiave() { const c = this.s.c; return c ? c.i + (c.g || '') + c.t : 'scegli'; }
   // la cosa che serve adesso; se è grande e cara, metà la paga il paese
   cosa(L) { const k = typeof L[3] === 'function' ? L[3](this.h) : L[3]; return k ? DEF[DEF[k]?.poi || k] : null; }
-  get meta() { const d = this.attivo && this.sogno(), L = d?.L[this.s.c.t], o = L && this.cosa(L); return o && o.tipo === 'ed' && o.c >= 600 ? o.id : null; }
+  get meta() { const d = this.attivo && this.sogno(); if (!d) return null; const L = d.L[this.s.c.t], o = L && this.cosa(L); return o && o.tipo === 'ed' && o.c >= 600 ? o.id : null; }
   // la prima parola dice già cosa fare
   testo(L, c) { const t = this.dice(L[0], c), d = this.cosa(L); if (!d || t.includes(':') && t !== d.n) return t; const v = d.tipo === 'ed' || d.tipo === 'mo' ? 'Costruisci' : d.cat === 'terra' ? 'Crea' : d.tipo === 'strada' ? 'Disegna' : d.tipo === 'folla' ? 'Pianta' : d.tipo === 'animale' ? 'Porta' : 'Metti'; if (t === d.n) return v + ': ' + t; return /^(\d|Il |La |Lo |Le |L’|Un |Una |Un’|Due )/.test(t) ? v + ' ' + t[0].toLowerCase() + t.slice(1) : t; }
   mostra() {
@@ -115,7 +116,7 @@ export class Sogni {
   }
   riva(o) { let m = 1e9, r = null; for (let a = 0; a < 24; a++) for (let d = 6; d < 120; d += 4) { const x = o.x + cos(a * .262) * d, z = o.z + sin(a * .262) * d, X = floor(x), Z = floor(z); if (acquaA(X, Z) !== undefined || H(X, Z) < 1) { if (d < m) { m = d; r = { x: o.x + cos(a * .262) * (d - 5), z: o.z + sin(a * .262) * (d - 5) }; } break; } } return r; }
   esaudisci() {
-    const s = this.s; for (const d of [...s.d]) { const p = this.persona(d[0]), v = VOGLIE[d[1]]; if (!p || !v || !p.casa) { s.d.splice(s.d.indexOf(d), 1); continue; } if (p.morto) continue; let ok = 0; try { ok = v.si(this.h, p, d[2]); } catch { } if (!ok) continue; if (v.lav && !this.lavora(p, v.lav)) continue; s.d.splice(s.d.indexOf(d), 1); s.du = d[1]; s.nd = (s.nd || 0) + 1; this.k.sporco(); this.tenero(p, v); return; }
+    const s = this.s; for (const d of [...s.d]) { const p = this.persona(d[0]), v = VOGLIE[d[1]]; if (!p || !v || !p.casa) { s.d.splice(s.d.indexOf(d), 1); continue; } if (p.morto || p.osp) continue; let ok = 0; try { ok = v.si(this.h, p, d[2]); } catch { } if (!ok) continue; if (v.lav && !this.lavora(p, v.lav)) continue; s.d.splice(s.d.indexOf(d), 1); s.du = d[1]; s.nd = (s.nd || 0) + 1; this.k.sporco(); this.tenero(p, v); return; }
   }
   // il posto di lavoro sognato: se è pieno, si fa cambio con un collega
   lavora(p, t) { const V = this.V, G = this.G, o = G.vivi.find(o => (o.t === t || DEF[o.t].era === t) && !o.volo && DEF[o.t].p && (G.collegato(o) || DEF[o.t].monte)); if (!o) return 0; if (p.lav === o) return 1; const w = p.lav, L = o.chi ||= [], q = L.length >= (o.imp || 0) ? L[0] : null; const via = (x, y) => { const i = y?.chi?.indexOf(x); if (i >= 0) y.chi.splice(i, 1); }; if (!q && !w) return 0; via(p, w); if (q) { via(q, o); q.lav = null; if (w && !w.virt) { q.lav = w; (w.chi ||= []).push(q); } V.veste(q); } else if (w && !w.virt) { w.imp = max(1, (w.imp || 1) - 0); } p.lav = o; L.push(p); V.veste(p); return 1; }

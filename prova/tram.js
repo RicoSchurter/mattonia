@@ -82,7 +82,7 @@ export class Tram {
   libero(t, s, d) { const V = this.MZ.V, C = this.MZ.C, [ax, az] = LATI[d], x0 = s.a * 6 + 3 - ax * 3, z0 = s.b * 6 + 3 - az * 3, ry = atan2(ax, az); for (const o of V.M) { if (o === t.m || t.c.includes(o) || t.fan?.includes(o) || C.altro(o, t.m)) continue; const k = (o.x - x0) * ax + (o.z - z0) * az, l = (o.z - z0) * ax - (o.x - x0) * az; if (k > -2 && k < 12.3 + o.L / 2 && abs(l) < 2.4 && (l < .2 || cos(o.ry - ry) < .6)) return 0; } return 1; }
   passo(dt) {
     const MZ = this.MZ, C = MZ.C, V = MZ.V; if (!this.linee?.length && !this.T.length) { if (this.q?.A.q.count) { this.q.via(); this.q.fine(); } return; }
-    if ((this.vo = (this.vo || 0) - dt) < 0) { this.vo = .8; for (const l of this.linee) { const n = this.T.filter(t => t.linea === l.k).length; if (n < min(3, 1 + floor(l.g.length / 28)) && this.T.length < 4) { this.nasce(l); break; } } }
+    if ((this.vo = (this.vo || 0) - dt) < 0) { this.vo = .8; for (const l of this.linee) { const n = this.T.filter(t => t.linea === l.k).length; if (n < min(3, 1 + floor(l.g.length / 28)) && this.T.length < 4) { if (this.nasce(l)) break; } } }
     const q = this.q ||= new this.Serie(this.sc, carrozza(), 12); q.via();
     for (const t of this.T) {
       const m = t.m; t.g = min(1, t.g + dt * 2); t.t += dt; const s = C.str.get(C.kS(m)); if (!s) { t.male = 1; continue; }

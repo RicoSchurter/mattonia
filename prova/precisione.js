@@ -65,7 +65,7 @@ export class Precisione {
   // ---- dita: un dito disegna, due muovono la vista ----
   tira(x, z, inizio) { if (this.modo === 'fila') this.tiraFila(x, z, inizio); else this.tiraZona(x, z, inizio); }
   alzaDito() { if (this.modo === 'fila') { this.F.pr = null; } else if (this.Z) this.fineZona(); }
-  apriModo(m, s) { const k = this.k; k.annullaPosa(); this.modo = m; k.sel = s; document.body.className = 'pos prec'; k.G.terra.griglia.value = m === 'zona' ? 1 : .35; this.pulisci(); k.snd.clac(0, .6); }
+  apriModo(m, s) { const k = this.k; k.alto?.(); k.annullaPosa(); this.modo = m; k.sel = s; document.body.className = 'pos prec'; k.G.terra.griglia.value = m === 'zona' ? 1 : .35; this.pulisci(); k.snd.clac(0, .6); }
   bot(t, f, c = '') { const b = el('button', 'pb ' + c, t); b.onclick = f; return b; }
   testa(a, b) { const h = el('div', 'pt'), r = [el('b', '', a), el('span', '', b)]; h.append(...r); return [h, ...r]; }
   annulla() { this.k.annulla(); if (this.modo === 'fila') this.calcola(); }

@@ -88,7 +88,7 @@ export class Impianti {
   // ricostruisce solo le linee cambiate (o con il terreno cambiato sotto)
   sincronizza() {
     const { MO } = this, { G, sc } = MO, L = MO.st.i ||= [], vis = new Set(); let dir = 0;
-    for (const d of L) { const q = linea(d.a, d.b); let k = d.t + d.a + d.b + (d.c ?? 0); for (let s = -4; s < q.len + 4; s += 1) { const [x, z] = q.w(0, s), X = floor(x), Z = floor(z), c = k2(X, Z), b = G.chi.get(c), v = G.strA(x, z); k += ',' + H(X, Z) + (b && b.mo !== d ? 'e' + round((G.alto.get(c) || 0) * 2) : '') + (v ? 's' + v.h : ''); } let o = this.m.get(d); vis.add(d); if (o && o.k === k) continue; if (o) this.via(d, 1); dir = 1; o = this.fa(d, k, o); this.m.set(d, o); }
+    for (const d of L) { const q = linea(d.a, d.b); let k = d.t + d.a + d.b + (d.c ?? 0); const mi = d.t === 'fun' ? 1.5 : 2, N = Math.ceil(q.len), R4 = PIAZ[d.t]; for (const [s0, s1] of [[R4[2], R4[3]], [q.len - R4[3], q.len - R4[2]]]) for (const c of celle(q, R4[0], R4[1], s0, s1)) k += ',' + H(...c); for (let i = -4; i <= N + 4; i++) for (let l = -mi; l <= mi; l++) { const [x, z] = q.w(l, i * q.len / N), X = floor(x), Z = floor(z), c = k2(X, Z), b = G.chi.get(c), v = G.strA(x, z); k += ',' + H(X, Z) + (b && b.mo !== d ? 'e' + round((G.alto.get(c) || 0) * 2) : '') + (v ? 's' + v.h : ''); } let o = this.m.get(d); vis.add(d); if (o && o.k === k) continue; if (o) this.via(d, 1); dir = 1; o = this.fa(d, k, o); this.m.set(d, o); }
     for (const d of [...this.m.keys()]) if (!vis.has(d)) { this.via(d); this.m.delete(d); dir = 1; } if (dir) this.prato();
   }
   // dati della linea senza più controllare il permesso: è già lì

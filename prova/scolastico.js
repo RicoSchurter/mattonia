@@ -35,11 +35,12 @@ export class Scuole {
   }
   // ogni scuola con le strisce vicine ha il suo sicurino
   sicurini() {
-    const { V, C } = this, M = new Map(); for (const S of this.S) { let b = null, m = 17; for (const z of V.ZE.M.values()) { const d = hypot(z.x - S.f.x, z.z - S.f.z); if (d < m && !M.has(z)) { m = d; b = z; } } if (b) M.set(b, S); }
+    const { V, C } = this, M = new Map(); for (const S of this.S) { let b = null, m = 17; for (const z of V.ZE.M.values()) { const d = hypot(z.x - S.f.x, z.z - S.f.z); if (d < m && !M.has(z) && this.arriva2(z, S.f)) { m = d; b = z; } } if (b) M.set(b, S); }
     for (const g of this.gu.slice()) if (M.get(g.z) !== g.S || !V.P.includes(g.p)) this.congeda(g); for (const z of V.ZE.M.values()) if (!this.gu.some(g => g.z === z)) { z.gu = 0; z.aperto = z.ferma = 0; }
     for (const [z, S] of M) { const g = this.gu.find(g => g.z === z); if (g) { this.posti(g); continue; } let L = V.P.filter(p => p.eta === 'adulto' && !p.lav && !p.cura && !p.sg && !p.ev); if (!L.length) L = V.P.filter(p => p.eta === 'anziano' && !p.lav && !p.sg && !p.ev); if (!L.length) continue; const p = L.sort((a, b) => hypot(a.hx - z.x, a.hz - z.z) - hypot(b.hx - z.x, b.hz - z.z))[0], n = { z, S, p, st: '', t: 0 }; p.lav = { t: 'vigile', virt: 1, id: 'vig' + z.k, x: z.x, z: z.z, n: q => q.don ? 'Addetta alle strisce' : 'Sicurino del traffico' }; this.gu.push(n); this.posti(n); if (!(C.st.sic > 1) && this.pronto?.()) { C.st.sic = (C.st.sic || 0) + 1; this.avviso(`${p.nome} aiuta i bambini alle strisce`, 3600); } }
     const o = this.gu.length, k = M.size + '|' + o; C.vig = M.size ? { n: M.size, o, chi: this.gu.map(g => g.p.nome) } : null; if (k !== this.kv) { this.kv = k; C._imp = (C._imp || 0) + 1; C.um = null; }
   }
+  arriva2(z, f) { if (abs(z.y - f.y) > 2.4) return false; const r = this.V.C.percorso(z.x, z.z, f.x, f.z, z.y, f.y); if (!r) return false; let l = 0; for (let i = 1; i < r.length; i++) l += hypot(r[i].x - r[i - 1].x, r[i].z - r[i - 1].z); return l < 40; }
   // posto sul marciapiede dalla parte della scuola, e posto in mezzo alla strada
   posti(g) { const z = g.z, f = g.S.f, l = z.as === 1 ? (f.z < z.z ? -1 : 1) : (f.x < z.x ? -1 : 1), a = z.as === 1 ? l : -l, P = (u, v) => z.as === 1 ? [z.x + u, z.z + v] : [z.x + v, z.z + u]; g.A = P(a * 2.15, l * 2.45); g.B = P(a * 1.5, 0); const c = P(0, 0); g.ra = atan2(c[0] - g.A[0], c[1] - g.A[1]); g.rb = atan2(c[0] - g.B[0], c[1] - g.B[1]); }
   congeda(g) { const i = this.gu.indexOf(g); if (i >= 0) this.gu.splice(i, 1); g.z.gu = 0; g.z.aperto = g.z.ferma = 0; const p = g.p; if (p.lav?.virt) p.lav = null; this.libera(p); }

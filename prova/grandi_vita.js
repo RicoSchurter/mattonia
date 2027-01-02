@@ -1,6 +1,7 @@
 // Le cose grandi: la vista che si allontana da sola, "Fallo grande" per quelle vecchie, le paraboliche e i pattinatori
 import { DEF } from './dati.js';
 import { COSE as K } from './corpi.js'; import { Via, Forma } from './motore.js';
+import { adatta, cambia } from './trasloco.js';
 const VAG = [[0xF6BE1E], [0xC7202A], [0xC7202A], [0xC7202A], [0xC7202A]];
 // un vagone: due posti, il primo ha il muso
 export function vagone() { const F = new Forma(); F.slot = 1; const w = 0xffffff, c = { s: 1 }, o = { s: 0 }, n = { s: 0, an: [20, 0, 0, 0, 0] }, N = 0x252A31; F.box(-.78, .08, -.95, 1.56, .16, 1.9, N, o); for (const x of [-.8, .68]) F.box(x, .2, -.95, .12, .62, 1.75, w, c); F.box(-.78, .2, .72, 1.56, .6, .16, w, c); F.box(-.72, .2, -.92, 1.44, 1.15, .18, N, o); F.box(-.7, .2, -.75, 1.4, .24, .7, N, o); F.box(-.06, .24, -.75, .12, .5, .8, N, o); F.box(-.68, .84, .3, 1.36, .1, .1, 0xC6CBD0, o); for (const x of [-.62, .46]) for (const z of [-.7, .5]) F.box(x, -.1, z, .16, .24, .3, 0x8D949B, o); F.box(-.66, .2, .88, 1.32, .5, .55, w, { ...n, s: 1 }); F.box(-.5, .2, 1.4, 1, .34, .3, w, { ...n, s: 1 }); for (const x of [-.45, .23]) F.box(x, .44, 1.4, .22, .18, .1, 0xFFF6DD, { ...n, g: 2.4 }); return F.geo(); }
@@ -21,8 +22,8 @@ export class Grandi {
   // chiamato da "Mettilo qui" quando in mano c'è la versione grande di una cosa vecchia
   posa(gh, n) { const o = gh.mod; gh.mod = null; o.via = false; const { x, z, r, ok } = gh; this.k.chiudiCos(); this.scambia(o, n, x, z, r, ok); }
   scambia(o, n, x, z, r, q) {
-    const k = this.k, G = k.G, i = G.ogg.indexOf(o), T = [...(q.togli || [])], D = q.D || []; T.forEach(t => G.leva(t)); G.leva(o); if (D.length) G.applica(D, true); const g = G.metti(n.id, x, z, r, o.c, { v: o.v, imp: o.imp }); for (const c of ['nm', 'nv', 'ar']) if (o[c] !== undefined) g[c] = o[c]; if (o.tin) g.tin = { ...o.tin }; g.pg = o.pg ?? (G.libero ? 0 : DEF[o.t].c);
-    k.fai(() => { G.leva(g); if (D.length) G.applica(D, false); G.ogg.splice(min(i, G.ogg.length), 0, o); G.sporca(o); if (G.rimetti) G.rimetti(T); else for (const t of T) { G.ogg.push(t); G.sporca(t); } }); k.cambiato(); k.snd.festa(); const [w, p] = G.dims(n, r); k.V.fx.polvere(x + w / 2, g.y + .3, z + p / 2, 16); k.V.fx.festa(x + w / 2, g.y + 5, z + p / 2, 60); k.vola(x + w / 2, z + p / 2, this.lontano(n, r, 60)); k.avviso('Ecco: adesso è grande');
+    const k = this.k, G = k.G, i = G.ogg.indexOf(o), T = [...(q.togli || [])], D = q.D || []; T.forEach(t => G.leva(t)); G.leva(o); if (D.length) G.applica(D, true); const g = G.metti(n.id, x, z, r, o.c, { v: o.v, imp: o.imp }); for (const c of ['nm', 'nv', 'ar']) if (o[c] !== undefined) g[c] = o[c]; if (o.tin) g.tin = { ...o.tin }; try { adatta(k.CA(), g); } catch (e) { console.warn('trasloco', e); } cambia(k, o, g); g.pg = o.pg ?? (G.libero ? 0 : DEF[o.t].c); const passa = (a, b) => { for (const p of k.V.P) { if (p.lav === a) p.lav = b; if (p.lx === a) p.lx = b; } }; passa(o, g);
+    k.fai(() => { passa(g, o); G.leva(g); if (D.length) G.applica(D, false); cambia(k, g, o); G.ogg.splice(min(i, G.ogg.length), 0, o); G.sporca(o); if (G.rimetti) G.rimetti(T); else for (const t of T) { G.ogg.push(t); G.sporca(t); } }); k.cambiato(); k.snd.festa(); const [w, p] = G.dims(n, r); k.V.fx.polvere(x + w / 2, g.y + .3, z + p / 2, 16); k.V.fx.festa(x + w / 2, g.y + 5, z + p / 2, 60); k.vola(x + w / 2, z + p / 2, this.lontano(n, r, 60)); k.avviso('Ecco: adesso è grande');
   }
 }
 // ---- spettacoli ----

@@ -64,7 +64,7 @@ function cosa(C, k, u) {
 export function contento(Citta) {
   const P = Citta.prototype; if (P.umore0) return; P.umore0 = P.umore;
   P.umore = function () {
-    const ora = performance.now(), D = this._cD; if (this.um && this.umV === this.ver && ora - this._cT < 3000) return this.um; if (this.um && ora - this._cT < 1100) return this.um; if (!D || D.V !== this.ver || D.n !== this.ogg.length) { this._cD = guarda(this); this._cD.n = this.ogg.length; }
+    const ora = performance.now(), D = this._cD; if (this.um && this.umV === this.ver && ora - this._cT < 3000) return this.um; if (this.um && ora - this._cT < 1100 && this.verF !== this.ver) return this.um; if (!D || D.V !== this.ver || D.n !== this.ogg.length) { this._cD = guarda(this); this._cD.n = this.ogg.length; }
     const r = conto(this, this._cD), s = this.st.sg ||= {}, ab = this.ab(); if (!Number.isFinite(s.u)) { if (ab >= 8) { const v = this.umT; s.u = this.umore0().tot; this.umT = v; } else s.u = r.tot; } if (ab < 2) s.u = r.tot;
     const sc = this.vivi.find(o => DEF[o.t].tipo === 'ed' && DEF[o.t].p && !DEF[o.t].monte && !this.collegato(o)); let cons = null, pg = null, pd = null; for (const [k, v] of r.v.filter(x => x[2] > .1 && x[1] < .8).sort((a, b) => b[2] * (.9 - b[1]) - a[2] * (.9 - a[1]))) { pd = cosa(this, k, v); if (pd) { pg = [k, v]; break; } }
     if (sc) cons = { scol: sc, t: 'Serve una strada davanti a una cosa che hai fatto.' }; else if (pg) cons = { d: pd, k: pg[0], t: manca(pg[0]) + '. Prova con: ' + pd.n + '.' };

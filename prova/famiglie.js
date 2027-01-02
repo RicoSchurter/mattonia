@@ -7,6 +7,7 @@ import { gente, COSE as K } from './corpi.js';
 import { QUAL } from './comune.js';
 import { TRATTI, ND, NU, PELLE, CAP, MAG, BRA, DOVE } from './vita.js';
 const { min, max, abs, hypot, sin, cos, floor, round, random } = Math, PI = Math.PI, cas = a => a[floor(random() * a.length)], rnd = (a, b) => a + random() * (b - a), lim = (v, a, b) => v < a ? a : v > b ? b : v, num = v => Number.isFinite(v) ? v : 0;
+import { Giorni } from './giorni.js';
 const GIORNO = 1090, MAXP = 165, MAXN = 145, MAXB = 155, MAXD = 30; // secondi di un giorno del gioco; persone che si vedono, con chi arriva, con chi nasce; righe di diario
 const ND2 = ['Aurora', 'Ginevra', 'Martina', 'Beatrice', 'Arianna', 'Gaia', 'Bianca', 'Celeste', 'Diana', 'Erica', 'Flora', 'Gemma', 'Ida', 'Lia', 'Livia', 'Luna', 'Maya', 'Mara', 'Nadia', 'Nora', 'Perla', 'Rita', 'Serena', 'Stella', 'Tea', 'Ester', 'Cecilia', 'Agata', 'Amelia', 'Zoe'], NU2 = ['Andrea', 'Alessio', 'Diego', 'Edoardo', 'Emilio', 'Enea', 'Filippo', 'Gabriele', 'Giacomo', 'Guido', 'Jacopo', 'Lorenzo', 'Martino', 'Massimo', 'Michele', 'Milo', 'Nino', 'Orlando', 'Piero', 'Raffaele', 'Riccardo', 'Samuele', 'Simone', 'Stefano', 'Tiziano', 'Tobia', 'Ulisse', 'Valerio', 'Vasco', 'Vito'];
 const COGN = ['Ginestra', 'Pontini', 'Belmare', 'Castagna', 'Fontana', 'Lanterna', 'Mulino', 'Rovere', 'Stellari', 'Brughera', 'Monterosa', 'Tondini', 'Melograno', 'Pietralba', 'Cantoni', 'Olivetta', 'Primavera', 'Serenelli', 'Boscati', 'Rivachiara', 'Campanelli', 'Nocciola', 'Sassello', 'Fiorile', 'Giramondo', 'Pianalto', 'Solari', 'Lumini', 'Torchio', 'Biancospino', 'Farfalla', 'Ruscelli', 'Mattonelli', 'Cipresso', 'Arcobello', 'Ventura', 'Collina', 'Marinelli', 'Girasole', 'Dondoli'];
@@ -53,21 +54,21 @@ export class Famiglie {
     // la casa è tornata (annulla, o cantiere finito): si torna com'era
     for (const L of [this.pros, this.att]) for (const p of [...L]) if (p.ex && ok.has(p.ex) && V.P.length < MAXP) { L.splice(L.indexOf(p), 1); this.entra(p, p.ex); p.osp = 0; p.ex = null; } for (const p of V.P) if (p.ex && ok.has(p.ex)) { const e = p.ex; p.ex = null; p.osp = 0; if (p.casa !== e) this.cambia(p, e); }
     // un piano in meno: gli ultimi arrivati aspettano
-    for (const o of H) { const L = this.chiVive(o); let n = L.length - this.posti(o); if (n > 0) for (const p of L.filter(p => !p.culla).sort((a, b) => (b.arT ?? -1) - (a.arT ?? -1) || a.gg - b.gg)) { if (n-- <= 0) break; if (p.arT !== undefined && V.t - p.arT < 200) { p.ex = null; this.esce(p); this.pros.push(p); } else p.osp = 1; } }
+    for (const o of H) { const L = this.chiVive(o); let n = L.length - this.posti(o); if (n > 0) for (const p of L.filter(p => !p.culla).sort((a, b) => (b.dc || 0) - (a.dc || 0) || (b.arT ?? -1) - (a.arT ?? -1) || a.gg - b.gg)) { if (n-- <= 0) break; if (p.arT !== undefined && V.t - p.arT < 200) { p.ex = null; this.esce(p); this.pros.push(p); } else p.osp = 1; } }
     // posti nuovi
     for (const o of H) { const q = this.posti(o), pr = this.cap0.get(o) || 0; this.cap0.set(o, q); const tor = pr && !H0?.has(o); if (q > pr || tor) { const li = min(tor ? q : q - pr, q - this.chiVive(o).length); if (li > 0) this.riempi(o, li, inizio, pr > 0); } }
     // chi è ancora senza casa è ospite da qualcuno; se non c'è nessuna casa, aspetta
     for (const p of [...V.P]) if (!ok.has(p.casa)) { if (H.length) { const c = this.ospita(p, ok, H); this.cambia(p, c); } else { this.esce(p); this.att.push(p); } } if (H.length) for (const p of [...this.att]) { if (V.P.length >= MAXP) break; this.att.splice(this.att.indexOf(p), 1); this.entra(p, this.ospita(p, ok, H)); p.osp = 1; }
     for (const b of this.culle) this.daGenitori(b);
-    for (const p of V.P) { const f = V.fronteDi(p.casa); if (p.hx !== f.x || p.hz !== f.z) { p.hx = f.x; p.hz = f.z; if (p.dentro && p.tipo === 'casa') { p.x = f.px; p.z = f.pz; } } if (p.lx && !p.lav && !p.cura && p.eta === 'adulto' && vi.includes(p.lx) && !p.lx.volo) p.lav = p.lx; if (p.app && !vi.includes(p.app)) p.app = null; } this.legami();
+    for (const p of V.P) { const f = V.fronteDi(p.casa); if (p.hx !== f.x || p.hz !== f.z) { p.hx = f.x; p.hz = f.z; if (p.dentro && p.tipo === 'casa') { p.x = f.px; p.z = f.pz; } } if (p.lx && (!p.lav || p.sos && p.lav !== p.lx && !p.lav.virt) && !p.cura && p.eta === 'adulto' && vi.includes(p.lx) && !p.lx.volo) { p.lav = p.lx; p.sos = 0; } if (p.app && !vi.includes(p.app)) p.app = null; } this.legami();
   }
   daGenitori(b) { const g = [b.g1, b.g2].find(q => q && !q.morto) || b.g1; if (g?.casa) { b.casa = g.casa; b.osp = g.osp; } }
   ospita(p, ok, H) { const c = [p.coppia, p.g1, p.g2, ...this.figli(p), ...p.amici].find(q => q && !q.morto && ok.has(q.casa))?.casa; if (c) return c; const x = p.hx || 0, z = p.hz || 0; return H.reduce((a, b) => hypot(b.x - x, b.z - z) < hypot(a.x - x, a.z - z) ? b : a); }
-  esce(p) { const V = this.V; if (p.sg) V.SC?.libera?.(p); V.lascia(p); p.segue = null; p.rotta = null; p.morto = 1; if (p.cane) { p.cane.gui = null; p.cane = null; } p.lav = null; p.app = null; const i = V.P.indexOf(p); if (i >= 0) V.P.splice(i, 1); for (const q of V.P) { if (q.segue === p) q.segue = null; if (q.chi === p) { q.chi = null; q.ch = 0; } } }
-  entra(p, c) { const V = this.V; Object.assign(p, { morto: 0, segue: null, rotta: null, meta: null, trac: null, gio: null, coda: null, sed2: null, chi: null, ch: 0, ev: 0, em: null, posa: 0, tene: 0, terra: 0, rx: 0, vis: 0, n: V.P.length }); V.P.push(p); p.casa = c; this.aCasa(p); V.veste(p); V.A.q.count = V.P.length; }
+  esce(p) { const V = this.V; if (p.sg) V.SC?.libera?.(p); V.lascia(p); p.segue = null; p.rotta = null; p.morto = 1; if (p.cane) { p.cane.gui = null; p.cane = null; } if (p.lav && !p.lav.virt) p.lx = p.lav; p.lav = null; p.app = null; const i = V.P.indexOf(p); if (i >= 0) V.P.splice(i, 1); for (const q of V.P) { if (q.segue === p) q.segue = null; if (q.chi === p) { q.chi = null; q.ch = 0; } } }
+  entra(p, c) { const V = this.V; Object.assign(p, { morto: 0, segue: null, rotta: null, meta: null, trac: null, gio: null, coda: null, sed2: null, chi: null, ch: 0, ev: 0, em: null, posa: 0, tene: 0, terra: 0, rx: 0, vis: 0, n: V.P.length }); V.P.push(p); if (p.casa !== c || !p.dc) p.dc = this.nDc = (this.nDc || 0) + 1; p.casa = c; this.aCasa(p); V.veste(p); V.A.q.count = V.P.length; }
   aCasa(p) { const f = this.V.fronteDi(p.casa); p.dentro = 1; p.tipo = 'casa'; p.meta = null; p.rotta = null; p.trac = null; p.fare = 'è a casa'; p.x = f.px; p.z = f.pz; p.y = f.y; p.hx = f.x; p.hz = f.z; p.att = rnd(2, 20); }
   // casa nuova: chi era dentro quella vecchia ci va a piedi con la valigia
-  cambia(p, c, piedi) { const V = this.V, v = p.casa; p.casa = c; const a = piedi && v && p.dentro && p.tipo === 'casa' && V.P.includes(p) ? [p.hx, p.hz] : null; if (p.dentro ? p.tipo === 'casa' : p.tipo === 'casa' && p.rotta) { if (p.dentro) this.aCasa(p); else { p.rotta = null; p.meta = null; p.tipo = 'giro'; p.att = .3; } } const f = V.fronteDi(c); p.hx = f.x; p.hz = f.z; if (a) this.parte({ p, c, t: rnd(1, 5), x: a[0], z: a[1] }); }
+  cambia(p, c, piedi) { const V = this.V, v = p.casa; if (v !== c) p.dc = this.nDc = (this.nDc || 0) + 1; p.casa = c; const a = piedi && v && p.dentro && p.tipo === 'casa' && V.P.includes(p) ? [p.hx, p.hz] : null; if (p.dentro ? p.tipo === 'casa' : p.tipo === 'casa' && p.rotta) { if (p.dentro) this.aCasa(p); else { p.rotta = null; p.meta = null; p.tipo = 'giro'; p.att = .3; } } const f = V.fronteDi(c); p.hx = f.x; p.hz = f.z; if (a) this.parte({ p, c, t: rnd(1, 5), x: a[0], z: a[1] }); }
   parte(a) { a.p.val = 2; this.arr.push(a); } // 2 = sta per partire, 1 = in cammino con la valigia
   riempi(o, li, inizio, piano) {
     const V = this.V; // prima chi è ospite, tutta la famiglia insieme
@@ -136,7 +137,7 @@ export class Famiglie {
   }
   // ---- il tempo ----
   passo(dt, ora) {
-    const V = this.V; if (this.ora !== undefined && ora < this.ora - .01) this.g++; this.ora = ora; if ((this.t1 += dt) >= 1) { const d = this.t1; this.t1 = 0; this.cresce(d); this.segna(); this.avvisa(d); } if ((this.t5 += dt) >= 6) { const d = this.t5; this.t5 = 0; this.sistema(d); } this.cammina(dt); void V;
+    const V = this.V; if ((this.gi ||= new Giorni()).passa(dt, ora, this.C.st.modo)) this.g++; this.ora = ora; if ((this.t1 += dt) >= 1) { const d = this.t1; this.t1 = 0; this.cresce(d); this.segna(); this.avvisa(d); } if ((this.t5 += dt) >= 6) { const d = this.t5; this.t5 = 0; this.sistema(d); } this.cammina(dt); void V;
   }
   cresce(d) {
     const V = this.V, P = V.P, n = P.length; let b = 0, a = 0; for (const p of P) { if (p.eta === 'bimbo') b++; else if (p.eta === 'anziano') a++; } const q = d / GIORNO, kB = n < 12 ? 1 : lim((b / n - .14) / .08, 0, 1), fam = this.fam(); // in paese restano sempre dei bambini, e non troppi anziani
@@ -188,7 +189,8 @@ export class Famiglie {
   // ---- la famiglia del cuore ----
   fam() { if (this.fm) return this.fm; const S = new Set(), a = this.fav && [...this.tutti(), ...this.att].find(p => p.fid === this.fav); if (a) { let L = [a]; S.add(a); for (let i = 0; i < 2; i++) { const N = []; for (const p of L) for (const q of [p.coppia, p.g1, p.g2, ...this.figli(p)]) if (q && !S.has(q) && S.size < 14) { S.add(q); N.push(q); } L = N; } } return this.fm = S; }
   elenco(S = this.fam()) { return [...S].sort((a, b) => b.gg - a.gg); }
-  titolo(p) { return 'Famiglia ' + COGN[(p || this.tutti().find(q => q.fid === this.fav) || this.elenco()[0])?.cg || 0]; }
+  get favP() { return this.fav ? [...this.tutti(), ...this.att].find(q => q.fid === this.fav) : null; }
+  titolo(p) { return 'Famiglia ' + COGN[(p || this.favP || this.elenco()[0])?.cg || 0]; }
   nota(L, t, forte) { const S = this.fam(); if (!this.fav || !L.some(p => S.has(p) || S.has(p.g1) || S.has(p.g2))) return; this.fm = null; if (this.dia.at(-1)?.[1] === t) return; this.dia.push([this.g, t]); while (this.dia.length > MAXD) this.dia.shift(); if (forte && this.avv.length < 2) this.avv.push(t); }
   avvisa(d) { if ((this.tA -= d) > 0 || !this.avv.length || !this.k?.calma()) return; this.tA = 45; this.k.avviso(this.avv.shift(), 3600); }
   // cose vere che succedono alla famiglia: lavoro, amici nuovi, posti provati per la prima volta
@@ -238,5 +240,5 @@ export class Famiglie {
   // nella scheda di una casa: i volti di chi ci vive. In quella di un'attività: chi sta imparando
   casa(L) { const d = el('div', 'rg fmh'), g = el('div', 'fmg'); d.append(el('span', '', 'Chi ci vive'), g); for (const p of L.slice(0, 14)) { const b = el('button'); b.append(this.img(p), el('b', '', p.nome)); b.onclick = () => this.apri({ per: p }); g.append(b); } return d; }
   righe(o) { const L = this.V.P.filter(p => p.app === o); return L.length ? [this.riga(L.length > 1 ? 'Apprendisti' : 'Apprendista', L.map(p => p.nome).join(', '))] : []; }
-  voce() { return this.fam().size ? COGN[(this.tutti().find(q => q.fid === this.fav)?.cg || 0) % COGN.length] : 'scegli'; }
+  voce() { return this.fam().size ? COGN[(this.favP?.cg || 0) % COGN.length] : 'scegli'; }
 }

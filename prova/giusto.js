@@ -19,6 +19,8 @@ export function giusto(Citta) {
   // quanto torna indietro: quello che è stato pagato. Cose vecchie senza il dato: il prezzo di listino (o è già fuori dalla lista, o tolgo 1)
   P.resaOgg = function (o) { if (num(o.pg)) return o.pg; const d = DEF[o.t]; if (!(d.k > 1) || !this.ogg.includes(o)) return this.listino(d); const c = this.conta; this.conta = k => c.call(this, k) - (k === o.t ? 1 : 0); try { return this.listino(d); } finally { delete this.conta; } };
   P.resaStr = function (s) { return num(s.pg) ? s.pg : DEF['s_' + s.t]?.c || 0; };
+  // nomi: fuori i modelli che nessuna cosa sull'isola usa più
+  P.soloUsati = function (qui) { const S = new Set([qui]); for (let C = this; C?.ogg; C = Object.getPrototypeOf(C)) for (const o of C.ogg) if (o.nm) { const d = DEF[o.t]; S.add([o.t, o.r, d.colora ? o.c || 0 : 0, d.var ? (o.v || 0) % d.var : 0, o.ex || 0, o.nm].join('|')); } for (const k of this.mod.keys()) if (k[0] !== '#' && !S.has(k) && k.split('|').length > 5) this.mod.delete(k); };
   // ---- togliere e rimettere allo stesso posto della lista ----
   P.leva = function (o) { const i = this.ogg.indexOf(o); if (i >= 0) { this.ogg.splice(i, 1); o._pi = i; this.tolti?.push(o); } this.sporca(o); };
   P.rimetti = function (L) { for (let k = L.length - 1; k >= 0; k--) { const o = L[k]; if (this.ogg.includes(o)) continue; this.ogg.splice(Math.min(o._pi ?? this.ogg.length, this.ogg.length), 0, o); this.sporca(o); } };
@@ -33,7 +35,7 @@ export function giusto(Citta) {
   P.imp = function () { return societa(this).lav; };
   // ---- salvataggio: solo i prezzi diversi dal listino, a parte. pz = [numero nella lista, prezzo, …], ps = [chiave, prezzo, …] ----
   P.salva = function () {
-    const g = salva0.call(this), pz = [], ps = []; this.ogg.forEach((o, i) => { if (num(o.pg) && (DEF[o.t].k > 1 || o.pg !== this.listino(DEF[o.t]))) pz.push(i, tondo(o.pg)); }); for (const [k, s] of this.str) if (num(s.pg) && s.pg !== DEF['s_' + s.t]?.c) ps.push(k, s.pg); if (pz.length) g.pz = pz; if (ps.length) g.ps = ps; return g;
+    const g = salva0.call(this), pz = [], ps = []; this.ogg.forEach((o, i) => { if (num(o.pg) && (DEF[o.t].k > 1 || DEF[o.t].raro || o.pg !== this.listino(DEF[o.t]))) pz.push(i, tondo(o.pg)); }); for (const [k, s] of this.str) if (num(s.pg) && s.pg !== DEF['s_' + s.t]?.c) ps.push(k, s.pg); if (pz.length) g.pz = pz; if (ps.length) g.ps = ps; return g;
   };
   P.carica = function (g) {
     const n0 = this.ogg.length, r = carica0.call(this, g); try { if (Array.isArray(g.pz)) { const N = []; let n = n0; for (const o of g.og) N.push(DEF[o[0]] ? n++ : -1); for (let i = 0; i + 1 < g.pz.length; i += 2) { const o = this.ogg[N[g.pz[i]]]; if (o && num(g.pz[i + 1])) o.pg = g.pz[i + 1]; } } if (Array.isArray(g.ps)) for (let i = 0; i + 1 < g.ps.length; i += 2) { const s = this.str.get(g.ps[i]); if (s && num(g.ps[i + 1])) s.pg = g.ps[i + 1]; } } catch (e) { console.warn('prezzi', e); } return r;

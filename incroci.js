@@ -63,7 +63,7 @@ function indietro(C, T) {
 }
 // una casella del tratto. Dà 1 se è stata posata o tolta adesso
 export function passo(C, T, a, b, t) {
-  ricorda(C, T, a, b); if (t === null) { const s = gia(C, T, a, b, null); if (!s) return 0; T.hh = s.h; T.py = C.pila(a, b).length > 1 || s.ponte ? s.y + .2 : T.py !== undefined ? s.y + .2 : undefined; return C.mettiStr(a, b, null, 0, 1, s.l); }
+  ricorda(C, T, a, b); if (t === null) { if (gommaRo(C, T, a, b, ricorda)) return 1; const s = gia(C, T, a, b, null); if (!s) return 0; T.hh = s.h; T.py = C.pila(a, b).length > 1 || s.ponte ? s.y + .2 : T.py !== undefined ? s.y + .2 : undefined; return C.mettiStr(a, b, null, 0, 1, s.l); }
   T.t = t; { const m = T.v.length, u = T.v[m - 2]; if (m > 1 && u.a === a && u.b === b && !T.fermo) { indietro(C, T); return 0; } } if (!T.v.length) { const d = DITO.s; T.s0 = d && d.a === a && d.b === b ? d : null; if (T.s0?.ponte && T.s0.h > 4) T.py = T.s0.y + .2; } const j = T.v.findIndex(v => v.a === a && v.b === b); if (j >= 0) { T.v.push({ a, b, nu: false, dup: j }); return 0; }
   if (C.pila(a, b).length) { T.v.push({ a, b, nu: false }); T.mod = 1; return 0; } const r = C.mettiStr(a, b, t, 0, 1); if (C.str.has(kk(a, b))) T.v.push({ a, b, nu: true }); return r;
 }
@@ -147,14 +147,14 @@ export function traccia(C, T) {
   const capo = (q, i) => { const v = V[i ? i - 1 : 1]; return q.t !== 'fer' && DIR.filter(([x, z]) => C.vicL(q, x, z) && (q.a + x !== v.a || q.b + z !== v.b)).length > 1 && !DIR.some(([x, z]) => C.vicL(q, x, z)?.t === 'tra' && (q.a + x !== v.a || q.b + z !== v.b)); };
   let co = 0; const ci = () => { if (!T.co || C.libero || (co + 1) * T.co <= C.soldi + (T.cx || 0) + 1e-6) return 1; T.msg = 'Monete finite'; return 0; }; const TO = new Set(), nuove = new Set();
   for (let i = 0; i < n; i++) {
-    const v = V[i], e = M[i]; if (v.dup !== undefined || e?.k === 'salta') continue; if (e?.k === 'usa') { if (e.q.t !== T.t && !(n > 3 && !E[i - 1]?.length && !E[i + 1]?.length && (e.q.t === 'tra' || T.t === 'tra' && (i === 0 || i === n - 1) && capo(e.q, i)))) { if (!ci()) { TO.add(C.str.get(C.kS(e.q))); continue; } C.mettiStr(v.a, v.b, T.t, 1, 1, e.q.l); co++; } S[i] = C.str.get(C.kS(e.q)); TO.add(S[i]); continue; }
+    const v = V[i], e = M[i]; if (v.dup !== undefined || e?.k === 'salta') continue; if (e?.k === 'usa') { if (e.q.t !== T.t && !e.q.ro && !(n > 3 && !E[i - 1]?.length && !E[i + 1]?.length && (e.q.t === 'tra' || T.t === 'tra' && (i === 0 || i === n - 1) && capo(e.q, i)))) { if (!ci()) { TO.add(C.str.get(C.kS(e.q))); continue; } C.mettiStr(v.a, v.b, T.t, 1, 1, e.q.l); co++; } S[i] = C.str.get(C.kS(e.q)); TO.add(S[i]); continue; }
     if (e && !ci()) { T.no = 'soldi'; continue; } if (e) { const l = C.str.has(kk(v.a, v.b)) ? 1 : 0; C.mettiStr(v.a, v.b, T.t, 1, 1, l); S[i] = C.str.get(kk(v.a, v.b, l)); if (l) C.due = C.due || 1; co++; } const s = S[i], t = e && e.k !== 'giu' ? th[i] : e ? terreno(v.a, v.b) : th[i]; s.h = h[i]; s.y = h[i] * B; s.rp = P > 1 || RP[0] && i === 0 || RP[1] && i === n - 1 ? T.rp ||= RP[0] || RP[1] || 1 + Math.floor(Math.random() * 99998) : undefined; s.tu = 0; s.ponte = false; s.dep = 0; TO.add(s); nuove.add(s);
     if (e?.k === 'su' && !e.q.tu) { s.ponte = true; s.dep = h[i] - e.q.h; continue; }
     if (t === null) { s.ponte = true; s.dep = 4; } else if (MO !== 'terra' && t - h[i] >= 5) s.tu = 1; else if (h[i] - t >= (MO === 'terra' ? 9 : 3)) { s.ponte = true; s.dep = h[i] - t + 1; } else for (let x = 0; x < CASA && !s.ponte; x++) for (let z = 0; z < CASA; z++) { const X = s.a * CASA + x, Z = s.b * CASA + z; if (acquaA(X, Z) !== undefined || H(X, Z) < 1) { s.ponte = true; s.dep = 4; break; } }
     if (e?.k === 'giu' && !s.tu && !e.q.tu) { e.q.ponte = true; e.q.dep = e.q.h - h[i]; TO.add(e.q); }
   }
   // un pezzo che non si attacca a quello prima: quella strada è a un'altra altezza
-  if (!T.no) for (let i = 1; i < n; i++) if (V[i].dup === undefined && V[i - 1].dup === undefined && M[i]?.k !== 'salta' && M[i - 1]?.k !== 'salta' && S[i] && S[i - 1] && stesso(S[i]) && stesso(S[i - 1]) && !C.lega(S[i - 1], S[i])) { T.no = 'rotta'; break; }
+  if (!T.no) for (let i = 1; i < n; i++) if (V[i].dup === undefined && V[i - 1].dup === undefined && M[i]?.k !== 'salta' && M[i - 1]?.k !== 'salta' && S[i] && S[i - 1] && stesso(S[i]) && stesso(S[i - 1]) && !(S[i].ro && S[i - 1].ro) && !C.lega(S[i - 1], S[i])) { T.no = 'rotta'; T.giro = S[i].ro || S[i - 1].ro; break; }
   // le monete delle caselle dove c'era già qualcosa
   if (T.co) { const d = Math.min(C.soldi, co * T.co - (T.cx || 0)); C.soldi -= d; T.sp += d; T.cx = (T.cx || 0) + d; }
   spreca(C); scava(C, V, S, T);
@@ -169,3 +169,4 @@ export function scendi(C, T, pennello) {
   let N = 0; for (let k = 1; k < 9; k++) { const a = u.a + dx * k, b = u.b + dz * k, L = C.pila(a, b), t = terreno(a, b); if (L.length) { const q = L.find(q => (q.t === 'fer') === (T.t === 'fer') && h - k <= q.h && !q.ponte); if (q) N = k; break; } if (t === null || !C.puoStr(a, b, T.t, 0, 1).ok) break; if (h - k <= t) { N = k; break; } }
   if (N) for (let k = 1; k <= N; k++) { const d = DITO.s; DITO.s = null; pennello((u.a + dx * k) * CASA + 3, (u.b + dz * k) * CASA + 3); DITO.s = d; } else T.msg ||= 'Continua la strada per farla scendere';
 }
+import { gomma as gommaRo } from './rotonde.js';

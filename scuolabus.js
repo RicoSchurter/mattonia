@@ -60,3 +60,4 @@ export class Scuolabus {
 }
 
 import * as MA from './marcia.js';
+import { scuolabus as scuolabusRo } from './rotonde.js'; scuolabusRo(Scuolabus);

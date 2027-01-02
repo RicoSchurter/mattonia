@@ -229,3 +229,4 @@ K.scopaL = K.elmo; // nel disegno del ladro lo stesso numero è la scopa
 Object.assign(Eventi.prototype, INSEGUE, SOCCORSO);
 
 import * as MA from './marcia.js';
+import { eventi as eventiRo } from './rotonde.js'; eventiRo(Eventi);

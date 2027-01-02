@@ -268,3 +268,4 @@ export class Mezzi {
 let MG = null; function geoGente(sc) { const A = gente(sc, 1); MG = [A.q.material, A.q.customDepthMaterial]; sc.remove(A.q); const g = A.q.geometry; for (const k of ['iA', 'i1', 'i2', 'i3', 'i4']) g.deleteAttribute(k); A.q.dispose(); return g; }
 
 import * as MA from './marcia.js';
+import { mezzi as mezziRo } from './rotonde.js'; mezziRo(Mezzi);

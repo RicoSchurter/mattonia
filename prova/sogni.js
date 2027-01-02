@@ -15,7 +15,7 @@ const CSS = `#rich.so{grid-template-columns:1fr auto;padding-right:52px}#rich sm
 
 export class Sogni {
   constructor(k, q) {
-    Object.assign(this, { k, q, G: k.G, V: k.V, t: 0, pausa: 5, tg: 0, tv: 0, ts: 0, pr: null, seme: floor(random() * 999) }); conGioco(k.G); this.h = occhi(k.G); this.fe = new Festa(k, q); const s = el('style'); s.textContent = CSS; document.head.append(s);
+    Object.assign(this, { k, q, G: k.G, V: k.V, t: 0, pausa: 5, tg: 0, tv: 0, ts: 0, pr: null, seme: floor(random() * 999) }); conGioco(k.G); { const G = k.G, I = G.inv, f = G.st.sg?.f; if (I?.zucca > 0 && !I.sg_zucca && Array.isArray(f) && f.some(x => x[0] === 'zucca') && !G.ogg.some(o => o.t === 'sg_zucca')) { I.zucca--; I.sg_zucca = 1; } } this.h = occhi(k.G); this.fe = new Festa(k, q); const s = el('style'); s.textContent = CSS; document.head.append(s);
     const ca = k.calma; k.calma = () => ca() && !this.fe.on?.s.cam; const me0 = this, G0 = k.G, co = G0.costo; G0.costo = function (d) { const c = co.call(this, d); return c > 300 && d.tipo === 'ed' && me0.meta === d.id ? round(c / 10) * 5 : c; }; const R = $('rich'), x = el('i', '', '×'); x.setAttribute('role', 'button'); x.setAttribute('aria-label', 'Nascondi'); x.onclick = e => { e.stopPropagation(); this.via = this.chiave(); this.mostra(); }; R.prepend(this.sm = el('small')); R.append(x);
     const c = this.cap = el('button'); c.id = 'sgc'; c.onclick = () => this.fe.ferma(); document.body.append(c); const F = k.V.FA, s0 = F.scheda, me = this; F.scheda = function (p, t) { s0.call(F, p, t); try { me.vogliaIn(p); } catch (e) { console.warn('desiderio', e); } };
   }

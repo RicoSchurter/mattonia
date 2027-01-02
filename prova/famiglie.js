@@ -137,7 +137,7 @@ export class Famiglie {
   }
   // ---- il tempo ----
   passo(dt, ora) {
-    const V = this.V; if ((this.gi ||= new Giorni()).passa(dt, ora, this.C.st.modo)) this.g++; this.ora = ora; if ((this.t1 += dt) >= 1) { const d = this.t1; this.t1 = 0; this.cresce(d); this.segna(); this.avvisa(d); } if ((this.t5 += dt) >= 6) { const d = this.t5; this.t5 = 0; this.sistema(d); } this.cammina(dt); void V;
+    const V = this.V; if ((this.gi ||= new Giorni()).passa(dt, ora, this.C.st.modo, this.C.st)) this.g++; this.ora = ora; if ((this.t1 += dt) >= 1) { const d = this.t1; this.t1 = 0; this.cresce(d); this.segna(); this.avvisa(d); } if ((this.t5 += dt) >= 6) { const d = this.t5; this.t5 = 0; this.sistema(d); } this.cammina(dt); void V;
   }
   cresce(d) {
     const V = this.V, P = V.P, n = P.length; let b = 0, a = 0; for (const p of P) { if (p.eta === 'bimbo') b++; else if (p.eta === 'anziano') a++; } const q = d / GIORNO, kB = n < 12 ? 1 : lim((b / n - .14) / .08, 0, 1), fam = this.fam(); // in paese restano sempre dei bambini, e non troppi anziani

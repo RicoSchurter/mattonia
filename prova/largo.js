@@ -4,7 +4,7 @@ const C6 = 6, { round, floor, max, abs, hypot } = Math;
 function prato(G, d, cx, cz, r0) {
   let m = null; for (const r of [r0, (r0 + 1) % 4]) {
     const [w, p] = G.dims(d, r), ci = round((cx - w / 2) / C6), cj = round((cz - p / 2) / C6), prova = (x, z) => { for (const [i, j] of [[1, 1], [w - 2, 1], [1, p - 2], [w - 2, p - 2], [w >> 1, p >> 1]]) if (G.strA(x + i, z + j)) return 0; const q = G.puo(d.id, x, z, r); return q.ok && !q.togli?.size && !q.D?.length; };
-    for (let R = 0; R < 48 && !(m && R > m.R); R++) for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b += abs(a) === R ? 1 : max(1, 2 * R)) { const x = (ci + a) * C6, z = (cj + b) * C6, h = hypot(a, b); if (m && h >= m.h) continue; if (prova(x, z)) m = { x, z, r, v: 0, R, h }; }
+    for (let R = 0; R < 48 && !(m && R * C6 - C6 / 2 > m.h); R++) for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b += abs(a) === R ? 1 : max(1, 2 * R)) { const x = (ci + a) * C6, z = (cj + b) * C6, h = hypot(x + w / 2 - cx, z + p / 2 - cz); if (m && h >= m.h) continue; if (prova(x, z)) m = { x, z, r, v: 0, R, h }; }
   } return m;
 }
 export function postoLibero(M, d, gh, primo) { const k = M.k, G = k.G, [w, p] = G.dims(d, gh.r), cx = gh.x + w / 2, cz = gh.z + p / 2; let s = primo || M.siti(d, cx, cz)[0]; if (!s && d.tipo === 'ed' && !d.mare && !d.monte && !d.cava) s = k.FA.lontano(d) || prato(G, d, cx, cz, gh.r); return s || null; }

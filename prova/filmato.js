@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { U, malla, Attori, caso } from './motore.js';
 import { LOT, CASA, H, acquaA, lotti, CE } from './mondo.js';
-import { DEF } from './dati.js'; import { Giorni } from './giorni.js';
+import { DEF } from './dati.js'; import { Giorni, GIORNO, da } from './giorni.js';
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), mor = t => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, TAC = 144; // una tacca = dieci minuti di gioco
 // ---- cronaca: numeri in fila, scritti come differenze e ripetizioni ----
 const scrivi = L => { const R = []; let p = 0, d = null, n = 0; const su = () => { if (n) R.push(d.toString(36) + (n > 1 ? '.' + n.toString(36) : '')); }; for (const v of L) { const q = v - p; p = v; if (q === 0 && d === 0 || q === d && d === 0) n++; else if (q === 0) { su(); d = 0; n = 1; } else { su(); d = q; n = 1; } } su(); return R.join(); };
@@ -11,11 +11,11 @@ export class Cronaca {
   constructor(G) {
     this.G = G; const c = G.st.cr || {}; this.g = Math.max(1, c.g | 0 || 1); this.h = G.st.ora ?? 9; this.str = new Map(); this.lot = new Map(); const o = leggi(c.o), s = leggi(c.s), l = leggi(c.l); let i = 0; for (const q of G.ogg) q.qd = o[i++] || 0; i = 0; for (const k of G.str.keys()) this.str.set(k, s[i++] || 0); i = 0; for (const k of lotti.keys()) this.lot.set(k, l[i++] || 0); this.ver = G.ver; const me = this; G.st.cr = { toJSON: () => me.dati() };
   }
-  get ora() { return this.g * TAC + Math.floor((this.G.st.ora ?? 9) * 6); }
+  get ora() { const t = this.gi?.h !== undefined ? this.gi.t : this.G.st.gt ?? da(this.G.st.ora ?? 9); if (this.mo === undefined) { const L = (this.g + 1) * TAC; this.mo = 0; for (const v of [...this.G.ogg.map(o => o.qd || 0), ...this.str.values(), ...this.lot.values()]) if (v < L && v > this.mo) this.mo = v; } return this.mo = Math.max(this.mo, this.g * TAC + Math.min(TAC - 1, Math.floor(t / GIORNO * TAC))); }
   dati() { this.guarda(); const G = this.G; let a = G.ogg.map(o => o.qd || 0), b = [...G.str.keys()].map(k => this.str.get(k) || 0), c = [...lotti.keys()].map(k => this.lot.get(k) || 0), r = { g: this.g, o: scrivi(a), s: scrivi(b), l: scrivi(c) }; for (let k = 6; r.o.length + r.s.length > 5e4 && k < 2e3; k *= 4) { const q = L => L.map(v => v && Math.max(1, Math.round(v / k) * k)); r = { g: this.g, o: scrivi(q(a)), s: scrivi(q(b)), l: r.l }; } return r; }
   // chi è nuovo prende l'ora di adesso
   guarda() { const t = this.ora, G = this.G; for (const o of G.ogg) if (o.qd === undefined) o.qd = t; { const S = this.ds ||= new WeakMap(), N = new Map(); for (const [k, s] of G.str) { let d = S.get(s); if (d === undefined) S.set(s, d = this.str.get(k) ?? t); N.set(k, d); } this.str = N; } for (const k of this.lot.keys()) if (!lotti.has(k)) this.lot.delete(k); for (const k of lotti.keys()) if (!this.lot.has(k)) this.lot.set(k, t); this.ver = G.ver; }
-  passo(ora, dt) { if ((this.gi ||= new Giorni()).passa(dt, ora, this.G.st.modo)) this.g++; this.h = ora; if (this.ver !== this.G.ver) this.guarda(); }
+  passo(ora, dt) { if ((this.gi ||= new Giorni()).passa(dt, ora, this.G.st.modo, this.G.st)) this.g++; this.h = ora; if (this.ver !== this.G.ver) this.guarda(); }
 }
 const CSS = `body.film>:not(#tela):not(#film):not(script):not(style){visibility:hidden!important;transition:none!important}#film{position:fixed;inset:0;z-index:8;display:none;touch-action:none}body.film #film{display:block}#film .da{position:absolute;left:50%;top:calc(18px + var(--st));transform:translateX(-50%);background:#fff;border-radius:18px;padding:9px 20px 10px;text-align:center;box-shadow:0 4px 0 #0002;white-space:nowrap;transition:opacity .5s}#film .da b{display:block;font-weight:600;font-size:23px;line-height:1.1}#film .da span{font-size:15px;color:var(--gr)}#film .ba{position:absolute;left:24px;right:24px;bottom:calc(92px + var(--sb));height:8px;max-width:420px;margin:auto;border-radius:4px;background:#ffffff66;overflow:hidden}#film .ba u{display:block;height:100%;background:var(--giallo);transform-origin:left;transform:scaleX(0)}#film .sa{position:absolute;left:50%;bottom:calc(26px + var(--sb));transform:translateX(-50%);min-height:50px;padding:0 26px;font-size:17px}#film .re{position:absolute;left:50%;bottom:calc(112px + var(--sb));transform:translateX(-50%);color:#fff;font-size:15px;text-shadow:0 1px 4px #000a;white-space:nowrap}`;
 const ACC = [[0, 4, 7], [5, 9, 12], [7, 11, 14], [0, 4, 7], [9, 12, 16], [5, 9, 12], [7, 11, 14], [0, 7, 12]], PENTA = [0, 2, 4, 7, 9];

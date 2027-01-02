@@ -61,12 +61,14 @@ function cosa(C, k, u) {
   if (k === 'natura') return u < .45 ? DEF.parco : DEF.albero; if (k === 'panche') return DEF.panca; if (k === 'quiete') return DEF.albero; if (k === 'bellezza') return meno(C, [DEF.aiutonda, DEF.fontana, DEF.fiorc, DEF.arcofio, DEF.gazebo]); if (k === 'lavoro') return meno(C, con(c => c.p > 1 && c.r)); if (k === 'gioco') return meno(C, con(c => GIOCO.test(c.id))); if (k === 'sport') return meno(C, con(c => c.cat === 'sport')); if (k === 'cultura') return meno(C, con(c => CULT[c.era || c.id] > 3)); if (k === 'varieta') return meno(C, con(c => c.tipo === 'ed' && c.p && !C.conta(c.era || c.id))) || meno(C, con(c => c.cat === 'negozi'));
   const F = con(c => c.s?.[k]), G = F.filter(c => c.s[k] >= (/salute|istruzione|sicurezza/.test(k) ? 20 : k === 'svago' ? 8 : 5)); return meno(C, G.length ? G : F);
 }
+// dentro fa() le cose si contano una volta sola
+export function contate(C, fa) { if (Object.hasOwn(C, 'conta')) return fa(); const n = {}; for (const o of C.ogg) { n[o.t] = (n[o.t] || 0) + 1; const e = DEF[o.t].era; if (e && e !== o.t) n[e] = (n[e] || 0) + 1; } C.conta = t => n[t] || 0; try { return fa(); } finally { delete C.conta; } }
 export function contento(Citta) {
   const P = Citta.prototype; if (P.umore0) return; P.umore0 = P.umore;
   P.umore = function () {
     const ora = performance.now(), D = this._cD; if (this.um && this.umV === this.ver && ora - this._cT < 3000) return this.um; if (this.um && ora - this._cT < 1100 && this.verF !== this.ver) return this.um; if (!D || D.V !== this.ver || D.n !== this.ogg.length) { this._cD = guarda(this); this._cD.n = this.ogg.length; }
     const r = conto(this, this._cD), s = this.st.sg ||= {}, ab = this.ab(); if (!Number.isFinite(s.u)) { if (ab >= 8) { const v = this.umT; s.u = this.umore0().tot; this.umT = v; } else s.u = r.tot; } if (ab < 2) s.u = r.tot;
-    const sc = this.vivi.find(o => DEF[o.t].tipo === 'ed' && DEF[o.t].p && !DEF[o.t].monte && !this.collegato(o)); let cons = null, pg = null, pd = null; for (const [k, v] of r.v.filter(x => x[2] > .1 && x[1] < .8).sort((a, b) => b[2] * (.9 - b[1]) - a[2] * (.9 - a[1]))) { pd = cosa(this, k, v); if (pd) { pg = [k, v]; break; } }
+    const sc = this.vivi.find(o => DEF[o.t].tipo === 'ed' && DEF[o.t].p && !DEF[o.t].monte && !this.collegato(o)); let cons = null, pg = null, pd = null; for (const [k, v] of r.v.filter(x => x[2] > .1 && x[1] < .8).sort((a, b) => b[2] * (.9 - b[1]) - a[2] * (.9 - a[1]))) { pd = contate(this, () => cosa(this, k, v)); if (pd) { pg = [k, v]; break; } }
     if (sc) cons = { scol: sc, t: 'Serve una strada davanti a una cosa che hai fatto.' }; else if (pg) cons = { d: pd, k: pg[0], t: manca(pg[0]) + '. Prova con: ' + pd.n + '.' };
     this.umV = this.ver; this._cT = ora; return this.um = { v: r.v, tot: q1(s.u), meta: r.tot, cons, k: pg?.[0], H: this._cD.CA };
   };

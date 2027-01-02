@@ -42,7 +42,7 @@ export class Alpi {
   pannello() {
     const d = this.f, m = MIS[d], g = this.g, e = $('modi'), { k } = this; e.hidden = !(m || d === 'piano'); this.bG.hidden = this.bC.hidden = true; e.innerHTML = ''; if (e.hidden) return; const box = document.createElement('div'); box.id = 'alp';
     const cur = (n, a, b, v, f) => { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'range'; i.setAttribute('aria-label', n); i.min = a; i.max = b; i.step = 1; i.value = v; i.style.setProperty('--v', (v - a) / (b - a) * 100 + '%'); i.oninput = () => { i.style.setProperty('--v', (i.value - a) / (b - a) * 100 + '%'); f(+i.value); }; l.append(n, i); box.append(l); return i; };
-    this.iR = cur('Larghezza', ...(m ? [m.R[0], m.R[2]] : [2, 7]), g.R, v => { g.R = v; this.sp = 1; if (d === 'piano') this.T = null; }); this.iA = m && cur('Altezza', m.A[0], m.A[2], g.A, v => this.metA(v, 1));
+    this.iR = cur('Larghezza', ...(m ? [m.R[0], m.R[2]] : [2, 7]), g.R, v => { g.R = v; this.sp = 1; if (d === 'piano' && this.T) { const L = this.LP || [], Q = this.Q; this.T = new Map(); this.Q = Q; this.LP = []; for (const [a, b] of L) this.spalma(a, b); } }); this.iA = m && cur('Altezza', m.A[0], m.A[2], g.A, v => this.metA(v, 1));
     this.bG.hidden = !m || !FORM[d]; this.bC.hidden = !m;
     if (/monte|sella|catena/.test(d)) { const t = document.createElement('div'); t.className = 'tab'; t.innerHTML = '<i>Cima</i>'; for (const [c, n] of CIME) { const b = document.createElement('button'); b.textContent = n; b.className = c === this.ci ? 'on' : ''; b.onclick = () => { this.ci = c; k.snd.clac(0, .5); for (const q of t.querySelectorAll('button')) q.className = q === b ? 'on' : ''; this.sp = 1; }; t.append(b); } box.append(t); } e.append(box);
   }
@@ -69,10 +69,10 @@ export class Alpi {
   tap(x, y) { const c = this.colpo(x, y); if (c) { this.k.snd.clac(0, .5); this.tocca(c[0], c[1]); } }
   tocca(x, z) { const a = floor(x), b = floor(z); if (!haLotto(floor(a / LOT), floor(b / LOT)) || H(a, b) < 1 && acquaA(a, b) === undefined) { this.msg = this.campi ? '' : 'Serve terra ferma'; return this.testo(this.msg || undefined); } if (FORM[this.f]) { this.g.x = round(x); this.g.z = round(z); this.sp = 1; return; } if (this.f === 'piano') { if (!this.T) this.inizia([x, z]); this.spalma([x, z], [x, z]); this.sp = 1; return; } if (LIN[this.f]) { this.P = [[x - this.g.R, z], [x, z], [x + this.g.R, z]]; this.sp = 1; return; } this.pu = [x, z]; this.avvia(); }
   // pianura: la quota è quella di dove si comincia
-  inizia(c) { this.T = new Map(); const A = floor(c[0] / CASA), Z = floor(c[1] / CASA), m = this.te.cas(A, Z); let q = m[0];
+  inizia(c) { this.T = new Map(); this.LP = []; const A = floor(c[0] / CASA), Z = floor(c[1] / CASA), m = this.te.cas(A, Z); let q = m[0];
     // partito dal bordo di un piano: vale l'altezza del piano lì accanto
     if (m[2] - m[1] > 1) { let b = null; for (const [i, j] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const e = this.te.cas(A + i, Z + j); if (e[3] < 2 && e[2] - e[1] < 2 && (!b || e[0] > b)) b = e[0]; } if (b !== null && abs(b - q) < 9) q = b; } this.Q = max(2, q); }
-  spalma(a, b) { const R = this.g.R, r = R * CASA / 2, n = max(1, Math.ceil(hypot(b[0] - a[0], b[1] - a[1]) / 3)); for (let i = 0; i <= n; i++) { const x = a[0] + (b[0] - a[0]) * i / n, z = a[1] + (b[1] - a[1]) * i / n, A0 = round((x - r) / CASA), B0 = round((z - r) / CASA); for (let p = 0; p < R; p++) for (let q = 0; q < R; q++) { const A1 = A0 + p, B1 = B0 + q, h = this.te.cas(A1, B1); if (h[3] === 2 && h[4] > 18) continue; this.T.set(sk(A1, B1), [A1, B1]); } } }
+  spalma(a, b) { (this.LP ||= []).push([a, b]); const R = this.g.R, r = R * CASA / 2, n = max(1, Math.ceil(hypot(b[0] - a[0], b[1] - a[1]) / 3)); for (let i = 0; i <= n; i++) { const x = a[0] + (b[0] - a[0]) * i / n, z = a[1] + (b[1] - a[1]) * i / n, A0 = round((x - r) / CASA), B0 = round((z - r) / CASA); for (let p = 0; p < R; p++) for (let q = 0; q < R; q++) { const A1 = A0 + p, B1 = B0 + q, h = this.te.cas(A1, B1); if (h[3] === 2 && h[4] > 18) continue; this.T.set(sk(A1, B1), [A1, B1]); } } }
 
   // ---- calcolo dell'anteprima: al massimo una volta per fotogramma ----
   rifai() {

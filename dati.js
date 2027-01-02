@@ -49,4 +49,4 @@ import { eredi } from './grandi.js'; import { STANZE4 } from './misure.js'; Obje
 // ---- modelli rifatti ----
 import { abbellisci, piuGrandi } from './bello.js'; abbellisci(CAT, DEF);
 // corrente e acqua arrivano in tutta l'isola, anche da un angolo lontano e senza strada (Rico, 02.01.2027)
-for (const c of CAT) if (c.tipo === 'ed' && (c.s?.energia || 0) >= 10) c.sola = c.luogo = 1;
+for (const c of new Set([...CAT, ...Object.values(DEF)])) if (c?.tipo === 'ed' && (c.s?.energia || 0) >= 10) c.sola = c.luogo = 1;
